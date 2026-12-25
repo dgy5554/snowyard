@@ -17,7 +17,7 @@
   #stage { position: relative; width: 100%; height: 100%; overflow: hidden; background: #C9DDF0;
     user-select: none; -webkit-user-select: none; touch-action: none; }
   /* The yard stays clear of a notch on the side; the stage background continues sky and ground there. */
-  canvas { position: absolute; top: 0; left: env(safe-area-inset-left, 0px); width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); height: 100%; object-fit: contain; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  #view { position: absolute; top: 0; left: env(safe-area-inset-left, 0px); width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); height: 100%; object-fit: contain; display: block; }
   #pops { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
   .pop { position: absolute; transform: translate(-50%, -100%); font-weight: 800; font-size: 15px; white-space: nowrap; color: #2B3A55;
     text-shadow: 0 1px 0 #fff, 0 0 6px rgba(255,255,255,.9); animation: rise 1.3s ease-out forwards; }
@@ -108,7 +108,7 @@
   .giftMsg { font-size: 15px; margin-top: 4px; line-height: 1.5; }
   .giftFrom { font-size: 13px; margin-top: 4px; opacity: .92; text-align: right; }
   .giftMan { display: flex; align-items: center; gap: 10px; justify-content: center; margin-top: 8px; font-size: 13px; text-align: left; }
-  .giftMan canvas { width: 54px; height: 69px; image-rendering: pixelated; border-radius: 8px; flex: none; }
+  .giftMan canvas { width: 54px; height: 69px; border-radius: 8px; flex: none; }
   #ribbon { position: absolute; left: 50%; top: 118px; transform: translateX(-50%); max-width: 86%; padding: 7px 16px; border-radius: 10px; background: #C9483D; color: #fff;
     font-weight: 800; font-size: 14px; line-height: 1.4; box-shadow: 0 3px 0 #9E342B; pointer-events: none; text-align: center; animation: ribbon .5s ease-out; }
   #ribbon[hidden] { display: none; }
@@ -119,7 +119,7 @@
   .screen.scroll { justify-content: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-top: max(24px, env(safe-area-inset-top)); padding-bottom: 28px; }
   h2 { margin: 6px 0 12px; font-size: 24px; color: #2D4D78; }
   .makerBox { display: flex; gap: 14px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
-  #manView { width: 108px; height: 138px; image-rendering: pixelated; border-radius: 14px; box-shadow: 0 4px 14px rgba(40,60,90,.18); flex: none; }
+  #manView { width: 108px; height: 138px; border-radius: 14px; box-shadow: 0 4px 14px rgba(40,60,90,.18); flex: none; }
   .makerSide { max-width: 340px; text-align: left; }
   .field { display: block; font-size: 13px; font-weight: 700; color: #4D6175; margin-bottom: 8px; text-align: left; }
   .field input { display: block; width: 100%; margin-top: 4px; padding: 9px 12px; border: 1px solid #C9D6E2; border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: #23324A; }
@@ -137,7 +137,7 @@
   #gallery { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 10px 0; max-width: 380px; }
   .thumb { position: relative; width: 64px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.92); box-shadow: 0 2px 6px rgba(40,60,90,.15); cursor: pointer; font-size: 11px; }
   .thumb.on { outline: 3px solid #2D6A9A; }
-  .thumb canvas { display: block; width: 54px; height: 69px; margin: 0 auto; image-rendering: pixelated; border-radius: 6px; }
+  .thumb canvas { display: block; width: 54px; height: 69px; margin: 0 auto; border-radius: 6px; }
   .thumb span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
   .del { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: #C9483D; color: #fff; font-size: 14px; line-height: 22px; padding: 0; cursor: pointer; }
   .form { width: 100%; max-width: 340px; }
@@ -164,6 +164,12 @@
   .result.win { color: #2E8B57; }
   .result.lose { color: #C2413A; }
   .result.tie { color: #2D6A9A; }
+  /* Chips keep their text on one line; a narrow screen moves whole chips to the next row. */
+  #hud .row { flex-wrap: wrap; row-gap: 6px; }
+  .chip { white-space: nowrap; }
+  @media (max-width: 420px) { .chip { font-size: 14px; padding: 5px 10px; } .tools { gap: 6px; } }
+  /* Editor, gift and card screens cover the yard completely. */
+  .screen.scroll { background: linear-gradient(180deg, rgba(222,234,246,.97), rgba(238,244,250,.98)); }
 </style>
 </head>
 <body>
@@ -553,6 +559,456 @@
     for (const [px, py, c] of decorPixels(Object.assign({}, design, { x, balls, pieces: 7 }))) put(px, py, c);
     return out;
   }
+  // ---- Cartoon drawing: smooth shapes with soft shading, drawn at screen resolution ----
+  const INK = '#2B3346';
+  const LINE = 0.42;
+  const TAU = Math.PI * 2;
+  const rgb = (c, a) => (a === undefined ? 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')' : 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')');
+  const lerpc = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+  function rr(g, x, y, w, h, r) {
+    const k = Math.max(0, Math.min(r, w / 2, h / 2));
+    g.moveTo(x + k, y);
+    g.arcTo(x + w, y, x + w, y + h, k);
+    g.arcTo(x + w, y + h, x, y + h, k);
+    g.arcTo(x, y + h, x, y, k);
+    g.arcTo(x, y, x + w, y, k);
+    g.closePath();
+  }
+  function paintPath(g, fill, line, lineColor) {
+    g.fillStyle = fill;
+    g.fill();
+    if (line !== false) {
+      g.lineWidth = line || LINE;
+      g.strokeStyle = lineColor || INK;
+      g.stroke();
+    }
+  }
+  function disc(g, x, y, r, color) {
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
+    g.fillStyle = color;
+    g.fill();
+  }
+  function stick(g, x0, y0, x1, y1, w, color) {
+    g.beginPath();
+    g.moveTo(x0, y0);
+    g.lineTo(x1, y1);
+    g.lineWidth = w;
+    g.strokeStyle = color;
+    g.lineCap = 'round';
+    g.stroke();
+  }
+  function toonBall(g, x, y, r, roll, ground) {
+    if (ground !== undefined) {
+      g.beginPath();
+      g.ellipse(x, ground, r * 0.95, Math.max(0.5, r * 0.22), 0, 0, TAU);
+      g.fillStyle = 'rgba(70,95,130,0.18)';
+      g.fill();
+    }
+    const gr = g.createRadialGradient(x - r * 0.38, y - r * 0.42, r * 0.08, x, y, r);
+    gr.addColorStop(0, '#FFFFFF');
+    gr.addColorStop(0.6, '#F1F6FA');
+    gr.addColorStop(1, '#C6D4E3');
+    g.beginPath();
+    g.arc(x, y, r, 0, TAU);
+    g.fillStyle = gr;
+    g.fill();
+    g.lineWidth = LINE;
+    g.strokeStyle = '#8196AD';
+    g.stroke();
+    if (roll !== undefined) {
+      g.strokeStyle = 'rgba(128,150,176,0.55)';
+      g.lineWidth = Math.max(0.28, r * 0.08);
+      g.lineCap = 'round';
+      for (let k = 0; k < 2; k += 1) {
+        const a = roll + k * Math.PI;
+        g.beginPath();
+        g.arc(x, y, r * 0.58, a, a + 0.9);
+        g.stroke();
+      }
+    }
+  }
+  function toonDecor(g, site) {
+    if (site.balls.length < 3 || !site.pieces) return;
+    const mid = site.balls[1];
+    const head = site.balls[2];
+    const x = site.x;
+    const hy = head.y;
+    const hr = head.r;
+    const my = mid.y;
+    const mr = mid.r;
+    const n = site.pieces;
+    const face = site.face || 'smile';
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    if (n >= 5 && site.arms !== 'none') {
+      const arm = (side, ang) => {
+        const sx = x + side * mr * 0.86;
+        const sy = my - mr * 0.22;
+        const ex = sx + side * Math.cos(ang) * 4.8;
+        const ey = sy - Math.sin(ang) * 4.8;
+        stick(g, sx, sy, ex, ey, 0.6, '#7A5240');
+        const mx = sx + (ex - sx) * 0.6;
+        const mz = sy + (ey - sy) * 0.6;
+        stick(g, mx, mz, mx + side * 1.1, mz - 1.2, 0.42, '#7A5240');
+        stick(g, ex, ey, ex + side * 0.9, ey - 0.7, 0.36, '#7A5240');
+        stick(g, ex, ey, ex + side * 1.1, ey + 0.3, 0.36, '#7A5240');
+      };
+      arm(-1, site.arms === 'down' ? -0.45 : 0.6);
+      arm(1, site.arms === 'up' ? 0.6 : site.arms === 'down' ? -0.45 : 1.15);
+    }
+    if (n >= 1) {
+      if (face === 'sleepy') {
+        g.strokeStyle = COAL;
+        g.lineWidth = 0.42;
+        for (const s of [-1, 1]) { g.beginPath(); g.arc(x + s * 1.5, hy - 1.3, 0.7, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke(); }
+      } else {
+        const er = face === 'wow' ? 0.74 : 0.6;
+        for (const s of [-1, 1]) {
+          disc(g, x + s * 1.5, hy - 1.2, er, COAL);
+          disc(g, x + s * 1.5 - 0.22, hy - 1.46, er * 0.36, '#FFFFFF');
+        }
+      }
+    }
+    if (n >= 2 && site.nose !== 'none') {
+      if (site.nose === 'berry') {
+        disc(g, x + 0.3, hy - 0.05, 0.78, '#D9443A');
+        disc(g, x + 0.05, hy - 0.32, 0.24, '#FFB7AE');
+      } else {
+        g.beginPath();
+        g.moveTo(x - 0.1, hy - 0.72);
+        g.quadraticCurveTo(x + 2.3, hy - 0.25, x + 3.7, hy + 0.12);
+        g.quadraticCurveTo(x + 2.2, hy + 0.36, x - 0.1, hy + 0.55);
+        g.closePath();
+        paintPath(g, '#F08A2C', 0.26, '#B85A16');
+      }
+    }
+    if (n >= 3) {
+      g.strokeStyle = COAL;
+      g.fillStyle = COAL;
+      if (face === 'grin') {
+        g.beginPath(); g.arc(x, hy + 0.3, 1.75, 0.18 * Math.PI, 0.82 * Math.PI); g.lineWidth = 0.48; g.stroke();
+      } else if (face === 'wow') {
+        g.beginPath(); g.ellipse(x, hy + 1.6, 0.55, 0.72, 0, 0, TAU); g.fill();
+      } else if (face === 'sleepy') {
+        g.beginPath(); g.moveTo(x - 0.6, hy + 1.6); g.lineTo(x + 0.6, hy + 1.6); g.lineWidth = 0.36; g.stroke();
+      } else {
+        for (let k = 0; k < 5; k += 1) {
+          const a = Math.PI * (0.22 + 0.14 * k);
+          disc(g, x + Math.cos(a) * 1.75, hy + 0.15 + Math.sin(a) * 1.5, 0.27, COAL);
+        }
+      }
+    }
+    if (n >= 4 && site.buttons !== false) for (const k of [-0.42, 0.04, 0.5]) disc(g, x, my + mr * k, 0.46, COAL);
+    if (n >= 6 && site.scarf !== 'none') {
+      const c = site.scarf;
+      const d = darker(c, 0.74);
+      const ny = hy + hr * 0.9;
+      const w = hr * 2.15;
+      g.beginPath(); rr(g, x + hr * 0.25, ny - 0.2, 1.6, 3.6, 0.55); paintPath(g, c, 0.3);
+      stick(g, x + hr * 0.25 + 0.2, ny + 2.6, x + hr * 0.25 + 1.4, ny + 2.6, 0.3, d);
+      g.beginPath(); rr(g, x - w / 2, ny - 0.85, w, 1.75, 0.87); paintPath(g, c, 0.3);
+      g.strokeStyle = d; g.lineWidth = 0.32;
+      for (const k of [-0.25, 0.1, 0.45]) { g.beginPath(); g.moveTo(x + w * k, ny - 0.7); g.lineTo(x + w * k + 0.4, ny + 0.75); g.stroke(); }
+    }
+    if (n >= 7 && site.hat && site.hat !== 'none') {
+      const top = hy - hr;
+      const c = site.hatColor || '#D9443A';
+      if (site.hat === 'beanie') {
+        g.beginPath(); g.arc(x, top + 1.6, hr * 0.84, Math.PI, 0); g.closePath(); paintPath(g, c, 0.34);
+        g.beginPath(); rr(g, x - hr * 0.92, top + 0.8, hr * 1.84, 1.45, 0.72); paintPath(g, '#F4F1EA', 0.32);
+        g.beginPath(); g.arc(x, top - hr * 0.84 + 1.4, 0.95, 0, TAU); paintPath(g, '#F4F1EA', 0.3);
+      } else if (site.hat === 'top') {
+        g.beginPath(); g.ellipse(x, top + 0.75, hr * 1.25, 0.62, 0, 0, TAU); paintPath(g, COAL, 0.3);
+        g.beginPath(); rr(g, x - hr * 0.72, top - 4.1, hr * 1.44, 4.9, 0.4); paintPath(g, COAL, 0.3);
+        g.fillStyle = c; g.fillRect(x - hr * 0.72 + 0.15, top - 0.2, hr * 1.44 - 0.3, 0.95);
+        stick(g, x - hr * 0.42, top - 3.6, x - hr * 0.42, top - 1.4, 0.3, 'rgba(255,255,255,0.28)');
+      } else {
+        g.beginPath();
+        g.moveTo(x - hr * 0.98, top + 1.0);
+        g.lineTo(x - hr * 0.72, top - 3.1);
+        g.lineTo(x + hr * 0.72, top - 3.1);
+        g.lineTo(x + hr * 0.98, top + 1.0);
+        g.closePath();
+        paintPath(g, c, 0.34);
+        stick(g, x - hr * 0.9, top - 0.2, x + hr * 0.9, top - 0.2, 0.4, darker(c, 0.72));
+        g.beginPath(); g.ellipse(x, top - 3.1, hr * 0.72, 0.42, 0, 0, TAU); paintPath(g, darker(c, 0.82), 0.28);
+      }
+    }
+  }
+  function toonSnowman(g, site, ground) {
+    site.balls.forEach((b, k) => toonBall(g, b.x === undefined ? site.x : b.x, b.y, b.r, undefined, k === 0 ? ground : undefined));
+    toonDecor(g, site);
+  }
+
+  // The people in the yard, all original: how each one is dressed.
+  const LOOKS = {
+    doudou: { phase: 0, hat: 'beanie', hatC: '#D9443A', hat2: '#F4F1EA', scarf: '#3E9B57', coat: '#3B6FB6', coat2: '#2C548D', mitt: '#F2B33D', boot: '#5A3B2E', skin: '#F7D0B0' },
+    lele: { phase: 1.7, hat: 'flaps', hatC: '#F6C445', hat2: '#F08A2C', hair: '#7A4A30', scarf: '#E46A8C', coat: '#8E5BC4', coat2: '#6E449E', mitt: '#F4F1EA', boot: '#3A2E4A', skin: '#F7D0B0' },
+    ashu: { phase: 3.1, hat: 'hair', hair: '#5A3B2E', scarf: '#2E6FB0', coat: '#E8873A', coat2: '#C46A26', mitt: '#3B6FB6', boot: '#3A2E4A', skin: '#F0C29C' },
+    kui: { phase: 4.4, hat: 'bob', hair: '#2A2238', hat2: '#F6C445', scarf: '#F4F1EA', coat: '#2E9C95', coat2: '#21776F', mitt: '#F4F1EA', boot: '#3A2E4A', skin: '#F7D0B0' },
+    amu: { phase: 5.9, hat: 'cap', hatC: '#8A5434', hat2: '#9FD3E6', scarf: '#E0A21C', coat: '#C9483D', coat2: '#9E342B', mitt: '#5A3B2E', boot: '#3A2E4A', skin: '#F0C29C' },
+  };
+  // Hand positions for each pose, from the hip, facing right.
+  const HANDS = {
+    stand: [[-0.9, -1.4], [2.1, -1.4]],
+    push: [[4.3, -3.4], [4.6, -2.5]],
+    lift: [[1.7, -9.9], [3.3, -9.5]],
+    pat: [[-0.7, -1.6], [4.1, -3.6]],
+    cheer: [[-2.7, -9.0], [3.7, -9.4]],
+    crouch: [[3.2, 1.6], [4.3, 1.9]],
+  };
+  function toonKid(g, L, pose, time, carry) {
+    const crouch = pose === 'crouch';
+    const push = pose === 'pushA' || pose === 'pushB';
+    const walk = pose === 'walkA' || pose === 'walkB';
+    const swing = pose === 'walkA' || pose === 'pushA' ? 1 : pose === 'walkB' || pose === 'pushB' ? -1 : 0;
+    const cheer = pose === 'cheer';
+    const hipY = crouch ? -1.4 : -2.6;
+    const lean = push ? 0.24 : crouch ? 0.12 : 0;
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    // Legs and boots.
+    const legs = crouch
+      ? [[-1.0, -1.5, 0], [1.4, 1.6, 0]]
+      : cheer
+        ? [[-0.7, -0.9, -0.6], [1.0, 1.1, -0.6]]
+        : [[-0.6, -1.0 - swing * 1.2, 0], [0.9, 1.2 + swing * 1.2, 0]];
+    for (const [hx, fx, fy] of legs) {
+      g.beginPath();
+      if (crouch) { g.moveTo(hx, hipY); g.lineTo(hx + 1.3, hipY - 0.3); g.lineTo(fx, fy - 0.4); }
+      else { g.moveTo(hx, hipY); g.lineTo(fx, fy - 0.5); }
+      g.lineWidth = 1.7; g.strokeStyle = INK; g.stroke();
+      g.lineWidth = 1.15; g.strokeStyle = darker(L.boot, 1.25); g.stroke();
+      g.beginPath(); g.ellipse(fx + 0.35, fy - 0.45, 1.05, 0.62, 0, 0, TAU); paintPath(g, L.boot, 0.3);
+    }
+    g.save();
+    g.translate(0, hipY);
+    g.rotate(lean);
+    const hands = push ? HANDS.push : pose === 'lift' ? HANDS.lift : pose === 'pat' ? HANDS.pat : cheer ? HANDS.cheer : crouch ? HANDS.crouch
+      : walk ? [[-0.7 + swing * 1.2, -1.5], [1.9 - swing * 1.2, -1.5]] : HANDS.stand;
+    const arm = (sx, h, color) => {
+      g.beginPath(); g.moveTo(sx, -3.9); g.lineTo(h[0], h[1]);
+      g.lineWidth = 1.75; g.strokeStyle = INK; g.stroke();
+      g.lineWidth = 1.25; g.strokeStyle = color; g.stroke();
+      g.beginPath(); g.arc(h[0], h[1], 0.78, 0, TAU); paintPath(g, L.mitt, 0.3);
+    };
+    // Back arm, braids and the back of the hair go behind the body.
+    arm(-0.4, hands[0], L.coat2);
+    const cx = 0.55;
+    const cy = -7.25;
+    if (L.hat === 'flaps') {
+      for (const dy of [0.4, 1.8]) { g.beginPath(); g.ellipse(cx - 3.3, cy + dy, 0.75, 1.05, 0.3, 0, TAU); paintPath(g, L.hair, 0.3); }
+      disc(g, cx - 3.25, cy + 2.8, 0.42, L.hat2);
+    }
+    if (L.hat === 'bob') { g.beginPath(); g.ellipse(cx - 0.35, cy + 0.2, 4.0, 3.95, 0, 0, TAU); paintPath(g, L.hair, 0.36); }
+    // Coat.
+    g.beginPath();
+    g.moveTo(-3.0, 0.2);
+    g.quadraticCurveTo(-3.3, -2.6, -2.2, -4.5);
+    g.quadraticCurveTo(0.4, -5.2, 3.0, -4.5);
+    g.quadraticCurveTo(3.9, -2.6, 3.5, 0.2);
+    g.quadraticCurveTo(0.25, 0.9, -3.0, 0.2);
+    g.closePath();
+    paintPath(g, L.coat, 0.42);
+    g.save();
+    g.clip();
+    g.fillStyle = L.coat2;
+    g.fillRect(-3.6, -0.6, 7.6, 1.4);
+    g.fillStyle = 'rgba(255,255,255,0.18)';
+    g.fillRect(-2.6, -4.6, 1.1, 4.4);
+    g.restore();
+    stick(g, 0.6, -4.2, 0.75, -0.4, 0.26, darker(L.coat, 0.7));
+    // Scarf.
+    g.beginPath(); rr(g, -2.5, -2.9, 1.5, 3.0, 0.55); paintPath(g, L.scarf, 0.3);
+    g.beginPath(); rr(g, -2.7, -5.2, 6.0, 1.6, 0.8); paintPath(g, L.scarf, 0.32);
+    // Head.
+    g.beginPath(); g.arc(cx, cy, 3.45, 0, TAU); paintPath(g, L.skin, 0.42);
+    // Hair and hats.
+    if (L.hat === 'beanie' || L.hat === 'flaps' || L.hat === 'cap') {
+      g.beginPath(); g.arc(cx, cy - 0.35, 3.62, Math.PI * 1.02, Math.PI * 1.98); g.closePath(); paintPath(g, L.hatC, 0.38);
+      if (L.hat === 'beanie') {
+        g.beginPath(); rr(g, cx - 3.85, cy - 1.45, 7.7, 1.65, 0.8); paintPath(g, L.hat2, 0.32);
+        g.beginPath(); g.arc(cx - 0.4, cy - 4.35, 1.05, 0, TAU); paintPath(g, L.hat2, 0.3);
+        stick(g, cx - 1.6, cy - 3.0, cx - 1.4, cy - 1.8, 0.3, darker(L.hatC, 0.78));
+        stick(g, cx + 0.4, cy - 3.4, cx + 0.5, cy - 1.8, 0.3, darker(L.hatC, 0.78));
+        stick(g, cx + 2.2, cy - 2.6, cx + 2.2, cy - 1.8, 0.3, darker(L.hatC, 0.78));
+      } else if (L.hat === 'flaps') {
+        g.beginPath(); rr(g, cx - 3.7, cy - 1.2, 2.0, 3.6, 0.9); paintPath(g, L.hatC, 0.32);
+        stick(g, cx - 0.2, cy - 3.9, cx - 0.4, cy - 5.0, 0.32, L.hat2);
+        disc(g, cx - 0.45, cy - 5.25, 0.75, L.hat2);
+      } else {
+        g.beginPath(); g.ellipse(cx + 2.9, cy - 0.7, 1.9, 0.55, -0.15, 0, TAU); paintPath(g, darker(L.hatC, 0.85), 0.3);
+        g.beginPath(); rr(g, cx - 3.75, cy - 1.1, 1.9, 3.1, 0.8); paintPath(g, L.hatC, 0.3);
+        for (const gx of [cx - 0.5, cx + 1.4]) { g.beginPath(); g.arc(gx, cy - 2.4, 0.78, 0, TAU); paintPath(g, L.hat2, 0.3); disc(g, gx - 0.22, cy - 2.6, 0.22, '#FFFFFF'); }
+      }
+    } else if (L.hat === 'bob') {
+      g.beginPath(); g.arc(cx, cy - 0.4, 3.62, Math.PI * 1.0, Math.PI * 1.9); g.quadraticCurveTo(cx + 1.6, cy - 1.6, cx + 0.2, cy - 1.2); g.quadraticCurveTo(cx - 1.8, cy - 0.6, cx - 3.6, cy - 0.3); g.closePath(); paintPath(g, L.hair, 0.36);
+      g.save(); g.translate(cx + 2.4, cy - 2.4); g.rotate(-0.5); g.beginPath(); rr(g, -0.9, -0.35, 1.8, 0.7, 0.3); paintPath(g, L.hat2, 0.25); g.restore();
+    } else {
+      g.beginPath();
+      g.arc(cx, cy - 0.3, 3.62, Math.PI * 0.98, Math.PI * 1.95);
+      g.quadraticCurveTo(cx + 2.6, cy - 1.0, cx + 1.4, cy - 1.6);
+      g.quadraticCurveTo(cx + 0.8, cy - 0.8, cx - 0.2, cy - 1.5);
+      g.quadraticCurveTo(cx - 1.2, cy - 0.7, cx - 2.2, cy - 1.3);
+      g.quadraticCurveTo(cx - 3.0, cy - 0.2, cx - 3.6, cy);
+      g.closePath();
+      paintPath(g, L.hair, 0.36);
+      g.beginPath(); g.moveTo(cx - 0.6, cy - 3.7); g.quadraticCurveTo(cx - 0.2, cy - 5.0, cx + 0.9, cy - 4.9); g.quadraticCurveTo(cx + 0.4, cy - 4.2, cx + 0.6, cy - 3.6); paintPath(g, L.hair, 0.3);
+    }
+    // Face.
+    const blink = Math.sin(time * 1.3) > 0.985;
+    for (const ex of [cx + 0.85, cx + 2.35]) {
+      if (blink || cheer) { g.beginPath(); g.arc(ex, cy + 0.45, 0.45, 1.1 * Math.PI, 1.9 * Math.PI); g.lineWidth = 0.34; g.strokeStyle = INK; g.stroke(); }
+      else { g.beginPath(); g.ellipse(ex, cy + 0.25, 0.4, 0.52, 0, 0, TAU); g.fillStyle = INK; g.fill(); disc(g, ex + 0.1, cy + 0.05, 0.14, '#FFFFFF'); }
+    }
+    disc(g, cx + 2.9, cy + 1.35, 0.6, 'rgba(238,120,120,0.35)');
+    disc(g, cx - 0.1, cy + 1.35, 0.5, 'rgba(238,120,120,0.28)');
+    if (cheer || pose === 'lift') { g.beginPath(); g.arc(cx + 1.6, cy + 1.5, 0.7, 0, Math.PI); g.closePath(); paintPath(g, '#B3404A', 0.22); }
+    else { g.beginPath(); g.arc(cx + 1.6, cy + 1.3, 0.55, 0.15 * Math.PI, 0.85 * Math.PI); g.lineWidth = 0.3; g.strokeStyle = INK; g.stroke(); }
+    // Front arm and what it carries.
+    arm(1.4, hands[1], L.coat);
+    if (carry && (pose === 'stand' || walk)) {
+      const [hx, hy] = hands[1];
+      stick(g, hx - 0.4, hy + 0.4, hx + 1.7, hy - 2.4, 0.42, '#7A5240');
+      stick(g, hx, hy + 0.3, hx + 2.3, hy - 1.4, 0.36, '#7A5240');
+      g.beginPath(); g.moveTo(hx + 0.2, hy + 0.2); g.lineTo(hx + 2.4, hy + 0.7); g.lineTo(hx + 0.3, hy + 1.1); g.closePath(); paintPath(g, '#F08A2C', 0.22, '#B85A16');
+      g.beginPath(); g.ellipse(hx - 0.2, hy + 1.3, 1.2, 0.7, 0, 0, TAU); paintPath(g, '#3E9B57', 0.25);
+    }
+    g.restore();
+  }
+  // Biscuit, a caramel puppy with a red collar: facing right, feet at y = 0.
+  function toonDog(g, pose, time) {
+    const C1 = '#D9A066';
+    const C2 = '#B97E45';
+    const CR = '#FBEBD3';
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    if (pose === 'lie') {
+      g.beginPath(); g.moveTo(-4.4, -0.8); g.quadraticCurveTo(-6.2, -0.4, -6.4, 0.1); paintPath(g, 'rgba(0,0,0,0)', 0.9, C2);
+      g.beginPath(); g.ellipse(-0.6, -1.5, 4.6, 1.6, 0, 0, TAU); paintPath(g, C1, 0.4);
+      g.beginPath(); g.ellipse(-0.2, -0.7, 2.6, 0.6, 0, 0, TAU); g.fillStyle = CR; g.fill();
+      g.beginPath(); g.arc(3.8, -2.2, 2.1, 0, TAU); paintPath(g, C1, 0.4);
+      g.beginPath(); g.ellipse(5.4, -1.6, 1.25, 0.85, 0, 0, TAU); paintPath(g, CR, 0.3);
+      disc(g, 6.5, -1.8, 0.4, INK);
+      g.beginPath(); g.ellipse(2.6, -2.1, 0.8, 1.5, 0.5, 0, TAU); paintPath(g, C2, 0.3);
+      g.beginPath(); g.arc(4.4, -2.6, 0.45, 0.1 * Math.PI, 0.9 * Math.PI); g.lineWidth = 0.3; g.strokeStyle = INK; g.stroke();
+      stick(g, 2.1, -0.6, 2.3, -3.2, 0.55, '#D9443A');
+      return;
+    }
+    const run = pose === 'runA' ? 1 : pose === 'runB' ? -1 : 0;
+    const dig = pose === 'dig';
+    const wag = pose === 'wag' ? Math.sin(time * 18) * 0.6 : 0;
+    // Tail.
+    g.beginPath(); g.moveTo(-4.0, -3.6); g.quadraticCurveTo(-5.6, -4.6 - wag, -5.2 + wag, -6.3); g.lineWidth = 1.5; g.strokeStyle = INK; g.stroke(); g.lineWidth = 1.0; g.strokeStyle = C2; g.stroke();
+    // Legs.
+    const legs = [[-3.0, -run], [-1.8, run], [1.4, run], [2.6, -run]];
+    legs.forEach(([lx, s], k) => {
+      const fx = lx + s * 0.9 + (dig && k >= 2 ? Math.sin(time * 22 + k) * 0.8 : 0);
+      g.beginPath(); g.moveTo(lx, -2.4); g.lineTo(fx, -0.4); g.lineWidth = 1.45; g.strokeStyle = INK; g.stroke(); g.lineWidth = 0.95; g.strokeStyle = k % 2 ? C1 : C2; g.stroke();
+      g.beginPath(); g.ellipse(fx + 0.25, -0.35, 0.62, 0.38, 0, 0, TAU); paintPath(g, CR, 0.24);
+    });
+    // Body.
+    g.beginPath(); g.ellipse(-0.4, -3.1, 4.1, 2.05, dig ? 0.12 : 0, 0, TAU); paintPath(g, C1, 0.42);
+    g.beginPath(); g.ellipse(0.4, -2.3, 2.2, 0.85, 0, 0, TAU); g.fillStyle = CR; g.fill();
+    // Head.
+    const hx = dig ? 4.1 : 3.6;
+    const hy = dig ? -2.6 : -4.9;
+    g.beginPath(); g.arc(hx, hy, 2.25, 0, TAU); paintPath(g, C1, 0.42);
+    g.beginPath(); g.ellipse(hx + 1.75, hy + 0.65, 1.3, 0.95, 0, 0, TAU); paintPath(g, CR, 0.3);
+    disc(g, hx + 2.95, hy + 0.35, 0.45, INK);
+    g.beginPath(); g.ellipse(hx + 0.75, hy - 0.45, 0.38, 0.5, 0, 0, TAU); g.fillStyle = INK; g.fill();
+    disc(g, hx + 0.85, hy - 0.6, 0.13, '#FFFFFF');
+    g.beginPath(); g.ellipse(hx - 1.0, hy + 0.1, 0.85, 1.55, 0.35 + run * 0.15, 0, TAU); paintPath(g, C2, 0.32);
+    stick(g, hx - 1.4, hy + 1.7, hx + 0.2, hy + 2.0, 0.6, '#D9443A');
+    disc(g, hx - 0.4, hy + 2.3, 0.35, '#F6C445');
+  }
+  function toonHeart(g, x, y, s, color, alpha) {
+    g.save();
+    g.globalAlpha = alpha;
+    g.translate(x, y);
+    g.scale(s, s);
+    g.beginPath();
+    g.moveTo(0, 0.4);
+    g.bezierCurveTo(-1.0, -0.25, -0.6, -1.1, 0, -0.55);
+    g.bezierCurveTo(0.6, -1.1, 1.0, -0.25, 0, 0.4);
+    g.fillStyle = color;
+    g.fill();
+    g.restore();
+  }
+  function toonSpark(g, x, y, r, color, alpha) {
+    g.save();
+    g.globalAlpha = alpha;
+    g.beginPath();
+    for (let k = 0; k < 8; k += 1) {
+      const a = k * Math.PI / 4;
+      const d = k % 2 ? r * 0.3 : r;
+      g.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+    }
+    g.closePath();
+    g.fillStyle = color;
+    g.fill();
+    g.restore();
+  }
+  function toonPine(g, cx, foot, tall, col, snowCol, trunk) {
+    if (trunk) { g.fillStyle = trunk; g.fillRect(cx - 0.6, foot - tall * 0.18, 1.2, tall * 0.18); }
+    for (let i = 0; i < 3; i += 1) {
+      const top = foot - tall + i * tall * 0.24;
+      const bot = foot - tall * 0.16 - (2 - i) * tall * 0.2;
+      const hw = tall * (0.2 + 0.09 * i);
+      g.beginPath();
+      g.moveTo(cx, top);
+      g.quadraticCurveTo(cx + hw * 0.4, top + (bot - top) * 0.55, cx + hw, bot);
+      g.quadraticCurveTo(cx, bot + hw * 0.24, cx - hw, bot);
+      g.quadraticCurveTo(cx - hw * 0.4, top + (bot - top) * 0.55, cx, top);
+      g.fillStyle = col;
+      g.fill();
+      g.beginPath();
+      g.moveTo(cx - hw * 0.95, bot - 0.1);
+      g.quadraticCurveTo(cx, bot + hw * 0.22, cx + hw * 0.95, bot - 0.1);
+      g.lineWidth = Math.max(0.6, tall * 0.06);
+      g.strokeStyle = snowCol;
+      g.lineCap = 'round';
+      g.stroke();
+    }
+    g.beginPath();
+    g.moveTo(cx, foot - tall - 0.3);
+    g.quadraticCurveTo(cx + tall * 0.09, foot - tall * 0.88, cx + tall * 0.07, foot - tall * 0.84);
+    g.lineTo(cx - tall * 0.07, foot - tall * 0.84);
+    g.quadraticCurveTo(cx - tall * 0.09, foot - tall * 0.88, cx, foot - tall - 0.3);
+    g.fillStyle = snowCol;
+    g.fill();
+  }
+  // A finished snowman on a bit of snow, for the editor, the gallery and the gift card.
+  function drawSnowmanPreview(g, design, w, h) {
+    const gy = h - 5;
+    const sky = g.createLinearGradient(0, 0, 0, gy);
+    sky.addColorStop(0, rgb(C.sky0));
+    sky.addColorStop(1, rgb(C.sky1));
+    g.fillStyle = sky;
+    g.fillRect(0, 0, w, h);
+    g.beginPath();
+    g.moveTo(0, h);
+    g.lineTo(0, gy + 0.4);
+    g.quadraticCurveTo(w * 0.3, gy - 0.8, w * 0.55, gy);
+    g.quadraticCurveTo(w * 0.8, gy + 0.7, w, gy - 0.2);
+    g.lineTo(w, h);
+    g.closePath();
+    const sn = g.createLinearGradient(0, gy - 1, 0, h);
+    sn.addColorStop(0, '#FFFFFF');
+    sn.addColorStop(1, '#DCE6EF');
+    g.fillStyle = sn;
+    g.fill();
+    const x = w / 2;
+    const balls = [];
+    [178, 98, 52].forEach((area, k) => {
+      const r = radius(area);
+      const y = k === 0 ? gy - r + 1.2 : balls[k - 1].y - balls[k - 1].r - r + 1.4;
+      balls.push({ x, y, r });
+    });
+    toonSnowman(g, Object.assign({}, design, { x, balls, pieces: 7 }), gy + 0.5);
+  }
+
   // The same yard at dusk and at night; everything else is tinted to match.
   const DUSK = { sky0: '#5E6FAE', sky1: '#F7B98C', sun: '#FFE0A8', sun2: '#F59A73', far: '#A99CC2', farSnow: '#F2D7D2', pine: '#8E87B0', pine2: '#77729A', pineSnow: '#F0D5D3' };
   const NIGHT = { sky0: '#0F1B36', sky1: '#2B416C', moon: '#F3E9C6', star: '#F4F7FF', star2: '#9FB2D6', far: '#253758', farSnow: '#51668F', pine: '#1D2E4D', pine2: '#172540', pineSnow: '#5D729B' };
@@ -2151,6 +2607,398 @@
       }
     }
 
+    // ---- Cartoon rendering: the same yard as smooth shapes, at screen resolution ----
+    function mixPal(key) {
+      const q = Math.max(0, Math.min(2, skyP));
+      const a = PAL[q < 1 ? 0 : 1];
+      const b = PAL[q < 1 ? 1 : 2];
+      const k = q < 1 ? q : q - 1;
+      return lerpc(a[key] || C[key], b[key] || C[key], k);
+    }
+    const hillAt = (x) => GY - 30 + 6 * Math.sin(x * 0.035 + 1) + 3 * Math.sin(x * 0.11 + 2);
+    const snowTop = (x) => {
+      const at = (i) => depth[Math.max(0, Math.min(W - 1, i))];
+      return GY - (at(x - 1) + 2 * at(x) + at(x + 1)) / 4;
+    };
+    function shadow(f, x, y, r, up) {
+      f.beginPath();
+      f.ellipse(x, y, r, Math.max(0.4, r * 0.24), 0, 0, TAU);
+      f.fillStyle = 'rgba(60,85,120,' + (0.16 * (1 - Math.min(1, up / 10))) + ')';
+      f.fill();
+    }
+    function toonSky(g) {
+      const q = Math.max(0, Math.min(2, skyP));
+      const sky = g.createLinearGradient(0, 0, 0, GY);
+      sky.addColorStop(0, rgb(mixPal('sky0')));
+      sky.addColorStop(1, rgb(mixPal('sky1')));
+      g.fillStyle = sky;
+      g.fillRect(0, 0, W, GY + 1);
+      const sx = W - 32;
+      const sy = GY * 0.17;
+      const night = Math.max(0, Math.min(1, q - 1));
+      if (night > 0) {
+        for (let k = 0; k < Math.round(W / 5); k += 1) {
+          const x = (k * 53 + 17) % W + 0.5;
+          const y = 2.5 + (k * 37) % Math.max(6, GY - 42);
+          toonSpark(g, x, y, k % 4 ? 0.75 : 1.2, '#F4F7FF', night * (0.45 + 0.4 * Math.sin(elapsed * 1.7 + x)));
+        }
+        g.save();
+        g.globalAlpha = night;
+        const halo = g.createRadialGradient(sx, sy, 3, sx, sy, 18);
+        halo.addColorStop(0, 'rgba(243,233,198,0.35)');
+        halo.addColorStop(1, 'rgba(243,233,198,0)');
+        g.fillStyle = halo;
+        g.fillRect(sx - 18, sy - 18, 36, 36);
+        g.beginPath();
+        g.arc(sx, sy, 8.2, 0, TAU);
+        g.clip();
+        g.beginPath();
+        g.rect(sx - 9, sy - 9, 18, 18);
+        g.arc(sx + 3.6, sy - 2.4, 7.2, 0, TAU, true);
+        g.fillStyle = '#F3E9C6';
+        g.fill();
+        g.restore();
+      }
+      if (night < 1) {
+        g.save();
+        g.globalAlpha = 1 - night;
+        const sun = mixPal('sun');
+        const sun2 = mixPal('sun2');
+        const halo = g.createRadialGradient(sx, sy, 8, sx, sy, 24);
+        halo.addColorStop(0, rgb(sun2, 0.5));
+        halo.addColorStop(1, rgb(sun2, 0));
+        g.fillStyle = halo;
+        g.fillRect(sx - 24, sy - 24, 48, 48);
+        const core = g.createRadialGradient(sx - 3, sy - 3, 1, sx, sy, 11);
+        core.addColorStop(0, '#FFFFFF');
+        core.addColorStop(0.4, rgb(sun));
+        core.addColorStop(1, rgb(sun2));
+        disc(g, sx, sy, 11, core);
+        g.restore();
+      }
+      // Far hills with snow along the ridge, then two rows of firs.
+      g.beginPath();
+      g.moveTo(0, GY + 1);
+      for (let x = 0; x <= W; x += 2) g.lineTo(x, hillAt(x));
+      g.lineTo(W, GY + 1);
+      g.closePath();
+      g.fillStyle = rgb(mixPal('far'));
+      g.fill();
+      g.beginPath();
+      for (let x = 0; x <= W; x += 2) g.lineTo(x, hillAt(x) + 0.6);
+      g.lineWidth = 1.4;
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      g.strokeStyle = rgb(mixPal('farSnow'));
+      g.stroke();
+      const pine = rgb(mixPal('pine'));
+      const pine2 = mixPal('pine2');
+      const pineSnow = rgb(mixPal('pineSnow'));
+      for (let k = 0; k < Math.ceil(W / 12) + 1; k += 1) {
+        const cx = 6 + k * 12 + (k % 3) * 2;
+        toonPine(g, cx + 0.5, Math.round(hillAt(cx)) + 4, 9 + (k * 5) % 5, pine, pineSnow);
+      }
+      for (let k = 0; k * 17 + 52 <= W - 2; k += 1) {
+        const cx = 52 + k * 17 + (k % 2) * 4;
+        toonPine(g, cx + 0.5, GY + 0.5, 14 + (k * 7) % 6, rgb(pine2), pineSnow, rgb(lerpc(pine2, [70, 45, 35], 0.55)));
+      }
+    }
+    // The lit window, and the open door, are painted on the picture behind the yard so they never darken.
+    function toonWindow(g) {
+      const gl = g.createLinearGradient(0, GY - 11, 0, GY - 5);
+      gl.addColorStop(0, rgb(C.lit));
+      gl.addColorStop(1, rgb(C.lit2));
+      g.fillStyle = gl;
+      g.fillRect(23, GY - 11, 12, 6);
+      g.fillStyle = rgb(C.line);
+      g.fillRect(28.4, GY - 11, 1.2, 6);
+      g.fillRect(23, GY - 8.9, 12, 0.8);
+      g.beginPath();
+      g.moveTo(23.7, GY - 5.4);
+      g.lineTo(25.3, GY - 10.6);
+      g.lineTo(26.3, GY - 10.6);
+      g.lineTo(24.7, GY - 5.4);
+      g.closePath();
+      g.fillStyle = 'rgba(255,255,255,0.45)';
+      g.fill();
+      if (doorOpen > 0) {
+        g.fillStyle = rgb(C.lit2);
+        g.fillRect(13, GY - 10, 6, 10);
+      }
+    }
+    function toonCottage(f) {
+      f.beginPath();
+      rr(f, 29.8, GY - 32.6, 5.4, 11.5, 0.4);
+      paintPath(f, rgb(C.brick));
+      for (const y of [GY - 29.6, GY - 26.6, GY - 23.6]) stick(f, 30.2, y, 34.8, y, 0.28, 'rgba(90,30,25,0.35)');
+      f.beginPath();
+      rr(f, 28.9, GY - 34.2, 7.2, 2.4, 1.2);
+      paintPath(f, '#FFFFFF', 0.32, '#93A8BB');
+      f.beginPath();
+      rr(f, 8, GY - 15.6, 31, 16.2, 0.8);
+      paintPath(f, rgb(C.wall));
+      for (let x = 14; x < 38; x += 6) stick(f, x + 0.5, GY - 14.2, x + 0.5, GY - 0.5, 0.35, rgb(C.wall2));
+      f.beginPath();
+      f.moveTo(3.0, GY - 14.8);
+      f.lineTo(23.5, GY - 27.4);
+      f.lineTo(44.0, GY - 14.8);
+      f.quadraticCurveTo(23.5, GY - 13.4, 3.0, GY - 14.8);
+      f.closePath();
+      paintPath(f, rgb(C.roof));
+      f.save();
+      f.clip();
+      for (let k = 1; k < 5; k += 1) {
+        const y = GY - 27.4 + k * 2.8;
+        stick(f, 0, y, 48, y, 0.5, rgb(C.roof2));
+      }
+      f.restore();
+      f.beginPath();
+      f.moveTo(4.2, GY - 15.6);
+      f.lineTo(23.5, GY - 27.6);
+      f.lineTo(42.8, GY - 15.6);
+      f.lineCap = 'round';
+      f.lineJoin = 'round';
+      f.lineWidth = 2.3;
+      f.strokeStyle = '#9FB2C6';
+      f.stroke();
+      f.lineWidth = 1.7;
+      f.strokeStyle = '#FFFFFF';
+      f.stroke();
+      for (const [x, y, r] of [[8.5, GY - 16.5, 0.8], [14, GY - 19.9, 0.7], [33, GY - 20.7, 0.75], [39, GY - 16.9, 0.8]]) disc(f, x, y, r, '#FFFFFF');
+      f.beginPath();
+      rr(f, 12.1, GY - 11.3, 7.8, 11.6, 1.4);
+      paintPath(f, rgb(C.door));
+      stick(f, 16, GY - 10.4, 16, GY - 0.6, 0.3, 'rgba(60,35,25,0.35)');
+      disc(f, 18.0, GY - 5.2, 0.45, rgb(C.lit2));
+      f.beginPath();
+      rr(f, 21.8, GY - 12.2, 14.4, 8.4, 0.9);
+      paintPath(f, rgb(C.line));
+      f.beginPath();
+      rr(f, 21.0, GY - 4.4, 16, 1.4, 0.6);
+      paintPath(f, '#FFFFFF', 0.3, '#9FB2C6');
+      f.clearRect(23, GY - 11, 12, 6);
+      if (doorOpen > 0) f.clearRect(13, GY - 10, 6, 10);
+    }
+    function toonBank(f) {
+      f.beginPath();
+      f.moveTo(45, GY + 0.5);
+      f.quadraticCurveTo(47.5, BY + 0.3, 53, BY);
+      for (let x = 56; x <= W + 2; x += 4) f.lineTo(x, BY + 0.35 * Math.sin(x * 0.4));
+      f.lineTo(W + 2, GY + 0.5);
+      f.closePath();
+      const gr = f.createLinearGradient(0, BY - 1, 0, GY);
+      gr.addColorStop(0, '#FFFFFF');
+      gr.addColorStop(1, '#D2DEE9');
+      f.fillStyle = gr;
+      f.fill();
+      f.lineWidth = 0.3;
+      f.strokeStyle = '#B9CADB';
+      f.stroke();
+    }
+    function toonGround(f) {
+      const eg = f.createLinearGradient(0, GY, 0, H);
+      eg.addColorStop(0, rgb(C.earth));
+      eg.addColorStop(1, rgb(lerpc(C.earth, C.earth2, 0.8)));
+      f.fillStyle = eg;
+      f.fillRect(0, GY, W, H - GY);
+      f.fillStyle = rgb(C.earth2);
+      for (let k = 0; k < W / 3; k += 1) {
+        f.beginPath();
+        f.ellipse((k * 37) % W + 0.5, GY + 2 + (k * 13) % Math.max(2, H - GY - 3), 0.7, 0.4, 0, 0, TAU);
+        f.fill();
+      }
+      f.beginPath();
+      f.moveTo(0, GY + 1.2);
+      for (let x = 0; x < W; x += 1) f.lineTo(x + 0.5, snowTop(x));
+      f.lineTo(W, snowTop(W - 1));
+      f.lineTo(W, GY + 1.2);
+      f.closePath();
+      const sg = f.createLinearGradient(0, GY - CAP, 0, GY + 1.2);
+      sg.addColorStop(0, '#FFFFFF');
+      sg.addColorStop(0.7, '#EEF3F8');
+      sg.addColorStop(1, '#C9D7E4');
+      f.fillStyle = sg;
+      f.fill();
+      f.beginPath();
+      f.moveTo(0, snowTop(0));
+      for (let x = 0; x < W; x += 1) f.lineTo(x + 0.5, snowTop(x));
+      f.lineWidth = 0.35;
+      f.strokeStyle = '#AFC2D4';
+      f.stroke();
+    }
+    function toonWalls(f) {
+      let x = 0;
+      while (x < W) {
+        if (walls[x] <= 0.2) { x += 1; continue; }
+        const x0 = x;
+        while (x < W && walls[x] > 0.2) x += 1;
+        const x1 = x;
+        const path = () => {
+          f.beginPath();
+          f.moveTo(x0 - 0.2, GY + 0.6);
+          for (let k = x0; k < x1; k += 1) f.lineTo(k + 0.5, GY - walls[k]);
+          f.lineTo(x1 + 0.2, GY + 0.6);
+          f.closePath();
+        };
+        path();
+        const wg = f.createLinearGradient(x0, 0, x1, 0);
+        wg.addColorStop(0, '#FFFFFF');
+        wg.addColorStop(1, '#D4E0EA');
+        f.fillStyle = wg;
+        f.fill();
+        f.save();
+        f.clip();
+        for (let y = GY - 2.2, row = 0; y > GY - 14; y -= 2.6, row += 1) {
+          stick(f, x0 - 1, y, x1 + 1, y, 0.28, 'rgba(129,150,173,0.6)');
+          for (let bx = x0 + (row % 2) * 1.6; bx < x1; bx += 3.2) stick(f, bx, y, bx, y + 2.6, 0.28, 'rgba(129,150,173,0.6)');
+        }
+        f.restore();
+        path();
+        f.lineWidth = LINE;
+        f.strokeStyle = '#8196AD';
+        f.lineJoin = 'round';
+        f.stroke();
+      }
+    }
+    let lookOf = null;
+    function toonPerson(f, p, carry, ground) {
+      if (!lookOf) lookOf = new Map([[kid, LOOKS.doudou], [lele, LOOKS.lele], [ashu, LOOKS.ashu], [kui, LOOKS.kui], [amu, LOOKS.amu]]);
+      const L = lookOf.get(p);
+      const up = liftOf(p);
+      const surf = ground === undefined ? GY - depthAt(p.x) : ground + 1;
+      const base = (ground === undefined ? feetAt(p.x) : ground) + 1;
+      shadow(f, p.x + 0.3, surf + 0.5, 3.4, up);
+      f.save();
+      f.translate(p.x + 0.3, base - up);
+      if (p.dir < 0) f.scale(-1, 1);
+      toonKid(f, L, p.pose, elapsed + L.phase, carry);
+      f.restore();
+      // Boots sink a little into deep snow.
+      if (up < 1 && ground === undefined && depthAt(p.x) > 2.2) {
+        f.beginPath();
+        f.ellipse(p.x + 0.3, surf + 0.75, 3.3, 1.0, 0, 0, TAU);
+        const sg = f.createLinearGradient(0, surf - 0.3, 0, surf + 1.8);
+        sg.addColorStop(0, '#FFFFFF');
+        sg.addColorStop(1, '#E2EAF2');
+        f.fillStyle = sg;
+        f.fill();
+      }
+    }
+    function renderToon(g, S, layer) {
+      g.setTransform(S, 0, 0, S, 0, 0);
+      toonSky(g);
+      toonWindow(g);
+      const f = layer();
+      f.setTransform(S, 0, 0, S, 0, 0);
+      toonCottage(f);
+      toonBank(f);
+      if (mode === 'build') {
+        for (const o of team2.sites) toonSnowman(f, o, o.balls[0] ? o.balls[0].y + o.balls[0].r - 0.2 : BY);
+        if (team2.ball) toonBall(f, team2.ball.x, team2.ball.y, team2.ball.r, team2.ball.roll, team2.ball.y + team2.ball.r - 0.2);
+        toonPerson(f, kui, false, BY);
+        toonPerson(f, amu, false, BY);
+      }
+      toonGround(f);
+      if (cur && !cur.balls.length && phase === 'play') {
+        const sx = cur.x + 0.5;
+        const sy = surface(cur.x);
+        stick(f, sx, sy, sx, sy - 9.5, 0.55, rgb(C.stake));
+        const w = Math.sin(elapsed * 5);
+        f.beginPath();
+        f.moveTo(sx + 0.2, sy - 9.4);
+        f.quadraticCurveTo(sx + 2.6, sy - 9.4 + w * 0.6, sx + 5.0, sy - 8.2 + w * 0.3);
+        f.quadraticCurveTo(sx + 2.6, sy - 7.2 - w * 0.4, sx + 0.2, sy - 6.6);
+        f.closePath();
+        paintPath(f, rgb(C.flag), 0.3);
+      }
+      if (mode === 'fight') toonWalls(f);
+      if (ball) toonBall(f, ball.x, ball.y, ball.r, ball.roll, ball.y + ball.r - 0.2);
+      if (ashu.ball) toonBall(f, ashu.ball.x, ashu.ball.y, ashu.ball.r, ashu.ball.roll, ashu.ball.y + ashu.ball.r - 0.2);
+      for (const site of sites) toonSnowman(f, site, site.balls[0] ? site.balls[0].y + site.balls[0].r - 0.2 : GY);
+      if (lifting) toonBall(f, lifting.ball.x, lifting.ball.y, lifting.ball.r || radius(lifting.ball.area));
+      {
+        const up = dog.hop > 0 ? 5 * Math.sin(Math.PI * (1 - dog.hop / 0.4)) : 0;
+        shadow(f, dog.x + 0.5, GY - depthAt(dog.x) + 0.6, 3.6, up);
+        f.save();
+        f.translate(dog.x + 0.5, feetAt(dog.x) + 1 - up);
+        if (dog.dir < 0) f.scale(-1, 1);
+        toonDog(f, dog.pose, elapsed);
+        f.restore();
+      }
+      toonPerson(f, ashu, false);
+      if (mode === 'fight') {
+        toonPerson(f, amu, false);
+        toonPerson(f, kui, false);
+      }
+      if (!lele.inside) toonPerson(f, lele, lele.carry);
+      toonPerson(f, kid, false);
+      // Evening light falls on everything in the yard, but not on the sky picture or the lit window.
+      const [ad, an] = tintAmounts(skyP);
+      f.setTransform(1, 0, 0, 1, 0, 0);
+      f.globalCompositeOperation = 'source-atop';
+      if (ad > 0) { f.fillStyle = rgb(TINT_DUSK, ad); f.fillRect(0, 0, f.canvas.width, f.canvas.height); }
+      if (an > 0) { f.fillStyle = rgb(TINT_NIGHT, an); f.fillRect(0, 0, f.canvas.width, f.canvas.height); }
+      f.globalCompositeOperation = 'source-over';
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.drawImage(f.canvas, 0, 0);
+      g.setTransform(S, 0, 0, S, 0, 0);
+      const light = Math.min(1, an / 0.42 * 0.9 + ad / 0.14 * 0.3);
+      if (light > 0.02) {
+        g.save();
+        g.translate(29, GY - 1.2);
+        g.scale(1, 0.36);
+        const pool = g.createRadialGradient(0, 0, 1, 0, 0, 15);
+        pool.addColorStop(0, rgb(C.lit, 0.5 * light));
+        pool.addColorStop(1, rgb(C.lit, 0));
+        g.fillStyle = pool;
+        g.fillRect(-15, -15, 30, 30);
+        g.restore();
+        const halo = g.createRadialGradient(29, GY - 8, 3, 29, GY - 8, 11);
+        halo.addColorStop(0, rgb(C.lit, 0.28 * light));
+        halo.addColorStop(1, rgb(C.lit, 0));
+        g.fillStyle = halo;
+        g.fillRect(18, GY - 19, 22, 22);
+      }
+      for (const sh of shots) {
+        const R = sh.big ? 2.0 : 1.25;
+        g.save();
+        g.globalAlpha = 0.35;
+        stick(g, sh.x - sh.vx * 0.035, sh.y - sh.vy * 0.035, sh.x, sh.y, R * 1.2, '#FFFFFF');
+        g.restore();
+        toonBall(g, sh.x, sh.y, R);
+      }
+      const nightK = Math.max(0, Math.min(1, skyP - 1));
+      const flake = rgb(lerpc(C.flake, [255, 255, 255], nightK));
+      for (const fl of flakes) disc(g, fl.x, fl.y, fl.big ? 0.75 : 0.48, flake);
+      for (const gd of golds) {
+        const glow = g.createRadialGradient(gd.x, gd.y, 0.3, gd.x, gd.y, 3);
+        glow.addColorStop(0, 'rgba(255,212,71,0.55)');
+        glow.addColorStop(1, 'rgba(255,212,71,0)');
+        g.fillStyle = glow;
+        g.fillRect(gd.x - 3, gd.y - 3, 6, 6);
+        g.save();
+        g.translate(gd.x, gd.y);
+        g.rotate(elapsed * 2);
+        toonSpark(g, 0, 0, 1.8, '#FFD447', 1);
+        g.restore();
+      }
+      for (const b of bits) {
+        const a = Math.min(1, b.life / 0.3);
+        if (b.kind === 'chunk') disc(g, b.x, b.y, 0.45, rgb(b.color));
+        else if (b.kind === 'spark') toonSpark(g, b.x, b.y, 1.4, rgb(b.color), a);
+        else if (b.kind === 'heart') toonHeart(g, b.x + 2.5, b.y + 2, 2.6, '#E5566B', a);
+        else if (b.kind === 'bang') {
+          g.save();
+          g.globalAlpha = a;
+          g.beginPath();
+          rr(g, b.x - 0.2, b.y - 0.4, 1.4, 3.5, 0.7);
+          paintPath(g, '#EFA92F', 0.28, '#B8761A');
+          disc(g, b.x + 0.5, b.y + 4.4, 0.72, '#EFA92F');
+          g.restore();
+        }
+      }
+    }
+
     // ---- Input ----
     function tap(x, y, allowBall) {
       if (mode === 'fight') {
@@ -2180,7 +3028,7 @@
 
     return {
       W, H, GY,
-      start, step, render, tap,
+      start, step, render, renderToon, tap,
       setDesigns(list) {
         designs = Array.isArray(list) ? list.slice(0, 20) : [];
         designAt = 0;
@@ -2221,14 +3069,14 @@
     };
   }
 
-  root.SnowGame = { createGame, FIGHT_ROUND, STAGES, ROUND, W, STEP, BREAK, FIELD, DESIGN, encodeDesign, decodeDesign, renderSnowman, cleanName };
+  root.SnowGame = { createGame, FIGHT_ROUND, drawSnowmanPreview, STAGES, ROUND, W, STEP, BREAK, FIELD, DESIGN, encodeDesign, decodeDesign, renderSnowman, cleanName };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 
 <script>
 (function () {
   'use strict';
-  const { createGame, STEP, BREAK, DESIGN, encodeDesign, decodeDesign, renderSnowman, cleanName } = window.SnowGame;
+  const { createGame, STEP, BREAK, DESIGN, encodeDesign, decodeDesign, drawSnowmanPreview, cleanName } = window.SnowGame;
   const $ = (id) => document.getElementById(id);
   const stageEl = $('stage');
   const canvas = $('view');
@@ -2264,7 +3112,6 @@
   let fightMode = false;
   const FIGHT_BEST_KEY = 'snowyard-fight-best';
   const readFightBest = () => { try { return Number(localStorage.getItem(FIGHT_BEST_KEY)) || 0; } catch (e) { return 0; } }; // false while the title, the editor or a card covers a yard that plays by itself
-  let image = null;
   // World size in pixels for the space the canvas has: 160 wide in portrait, 128 high and wider in landscape.
   function worldSize() {
     const r = canvas.getBoundingClientRect();
@@ -2274,11 +3121,32 @@
     return { W: Math.max(160, Math.min(300, Math.round(128 * w / h))), H: 128 };
   }
   const fits = () => { const z = worldSize(); return Math.abs(z.W - game.W) <= 4 && Math.abs(z.H - game.H) <= 4; };
+  // The yard is drawn as smooth shapes at the screen's own resolution: S screen pixels per yard unit.
+  let S = 4;
+  const layerCanvas = document.createElement('canvas');
+  const layerCtx = layerCanvas.getContext('2d');
+  const layer = () => {
+    layerCtx.setTransform(1, 0, 0, 1, 0, 0);
+    layerCtx.clearRect(0, 0, layerCanvas.width, layerCanvas.height);
+    return layerCtx;
+  };
+  function pickScale() {
+    const r = canvas.getBoundingClientRect();
+    const fit = Math.min((r.width || 390) / game.W, (r.height || 780) / game.H) * (window.devicePixelRatio || 1);
+    // Sharp on any screen, but never more than about 2.5 million pixels per frame.
+    const cap = Math.floor(Math.sqrt(2.5e6 / (game.W * game.H)));
+    return Math.max(2, Math.min(8, cap, Math.ceil(fit)));
+  }
+  function sizeCanvas() {
+    S = pickScale();
+    canvas.width = game.W * S;
+    canvas.height = game.H * S;
+    layerCanvas.width = canvas.width;
+    layerCanvas.height = canvas.height;
+  }
   function build() {
     game = createGame(Object.assign(worldSize(), { designs: allDesigns() }));
-    canvas.width = game.W;
-    canvas.height = game.H;
-    image = ctx.createImageData(game.W, game.H);
+    sizeCanvas();
     stageKey = null;
   }
   // Beside the canvas (a side notch, a little letterboxing) the page keeps showing the sky of the moment over the ground.
@@ -2299,7 +3167,10 @@
   function onResize() {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      if (fits()) return;
+      if (fits()) {
+        if (pickScale() !== S) sizeCanvas();
+        return;
+      }
       if (!inGame) {
         build();
         game.start({ auto: true });
@@ -2613,7 +3484,7 @@
     const s = game.state();
     const t = Math.ceil(s.time);
     if (s.auto && s.mode === 'fight') {
-      const tt = s.between ? '🤖 第 ' + (s.round - 1) + ' 局结束' : '🤖 第 ' + s.round + ' 局 · ' + t + ' 秒';
+      const tt = s.between ? '🤖 第' + (s.round - 1) + '局结束' : '🤖 第' + s.round + '局 ' + t + '秒';
       if (shown.t !== tt) { $('time').textContent = tt; $('time').classList.remove('low'); shown.t = tt; }
     } else if (s.auto) {
       if (shown.t !== 'auto') { $('time').textContent = '🤖 自动演示'; $('time').classList.remove('low'); shown.t = 'auto'; }
@@ -2677,7 +3548,7 @@
     refreshBest();
     $('againBtn').textContent = '再玩一次';
   }
-  function begin(auto, fight) {
+  function begin(auto, fight, quiet) {
     autoMode = Boolean(auto);
     fightMode = Boolean(fight);
     $('count').hidden = fightMode;
@@ -2688,7 +3559,8 @@
     $('hint').textContent = fightMode ? '← 点左边走动，停下搓雪球 · 点右边扔雪球 →' : '← 拖动或点按雪地，推着雪球走 →';
     inGame = true;
     madeThisRound = 0;
-    ensureAudio();
+    // Sound may only start after a tap; a page opened with ?auto stays quiet until then.
+    if (!quiet) ensureAudio();
     if (!fits()) build();
     showOnly(null);
     $('hud').classList.add('on');
@@ -2701,8 +3573,11 @@
   }
   let lastRound = null;
   function finish(e) {
-    game.render(image.data);
-    const shot = { data: new Uint8ClampedArray(image.data), W: game.W, H: game.H, GY: game.GY };
+    const snap = document.createElement('canvas');
+    snap.width = canvas.width;
+    snap.height = canvas.height;
+    snap.getContext('2d').drawImage(canvas, 0, 0);
+    const shot = { canvas: snap, S, W: game.W, H: game.H, GY: game.GY };
     $('endResult').hidden = true;
     if (e.fight) {
       const best = readFightBest();
@@ -2764,12 +3639,13 @@
 
   // ---- The greeting a friend sent ----
   function paintDesign(cv, d) {
-    cv.width = 36;
-    cv.height = 46;
+    const k = 6;
+    cv.width = 36 * k;
+    cv.height = 46 * k;
     const c = cv.getContext('2d');
-    const img = c.createImageData(36, 46);
-    img.data.set(renderSnowman(d, 36, 46));
-    c.putImageData(img, 0, 0);
+    c.setTransform(k, 0, 0, k, 0, 0);
+    drawSnowmanPreview(c, d, 36, 46);
+    c.setTransform(1, 0, 0, 1, 0, 0);
   }
   if (greet.to || greet.from || gift) {
     $('gift').hidden = false;
@@ -2999,15 +3875,9 @@
     const c = cv.getContext('2d');
     c.fillStyle = '#1E2B3C';
     c.fillRect(0, 0, cw, ch);
-    const tmp = document.createElement('canvas');
-    tmp.width = shot.W;
-    tmp.height = shot.H;
-    const tc = tmp.getContext('2d');
-    const img = tc.createImageData(shot.W, shot.H);
-    img.data.set(shot.data);
-    tc.putImageData(img, 0, 0);
-    c.imageSmoothingEnabled = false;
-    c.drawImage(tmp, 0, top, shot.W, rows, 0, 0, cw, sh);
+    c.imageSmoothingEnabled = true;
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(shot.canvas, 0, top * shot.S, shot.W * shot.S, rows * shot.S, 0, 0, cw, sh);
     const y0 = sh - 28;
     roundRect(c, 24, y0, cw - 48, ch - y0 - 24, 28);
     c.fillStyle = '#FFFFFF';
@@ -3095,8 +3965,7 @@
       }
     }
     while (debt >= STEP) { game.step(); debt -= STEP; }
-    game.render(image.data);
-    ctx.putImageData(image, 0, 0);
+    game.renderToon(ctx, S, layer);
     handle(game.drain());
     if (game.state().phase === 'play') hud();
     updateLabels();
@@ -3109,8 +3978,9 @@
     if (audio) { if (document.hidden) audio.suspend(); else audio.resume(); }
   });
   requestAnimationFrame(frame);
+  window.__snowyard = { get game() { return game; }, get scale() { return S; } };
   // index.html?auto opens straight into the watch mode, and ?auto=fight into a watched snowball fight.
-  if (/[?&]auto\b/.test(location.search)) begin(true, params.get('auto') === 'fight');
+  if (/[?&]auto\b/.test(location.search)) begin(true, params.get('auto') === 'fight', true);
 })();
 </script>
 </body>
