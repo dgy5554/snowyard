@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#C9DDF0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="初雪小院">
+<title>初雪小院 · 堆雪人</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1E2B3C; color: #23324A;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif; }
+  body { display: flex; justify-content: center; align-items: center; }
+  #stage { position: relative; width: 100%; height: 100%; overflow: hidden; background: #C9DDF0;
+    user-select: none; -webkit-user-select: none; touch-action: none; }
+  /* The yard stays clear of a notch on the side; the stage background continues sky and ground there. */
+  canvas { position: absolute; top: 0; left: env(safe-area-inset-left, 0px); width: calc(100% - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); height: 100%; object-fit: contain; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  #pops { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .pop { position: absolute; transform: translate(-50%, -100%); font-weight: 800; font-size: 15px; white-space: nowrap; color: #2B3A55;
+    text-shadow: 0 1px 0 #fff, 0 0 6px rgba(255,255,255,.9); animation: rise 1.3s ease-out forwards; }
+  .pop.good { color: #2E8B57; font-size: 17px; }
+  .pop.gold { color: #C77C0E; font-size: 17px; }
+  .pop.bad { color: #C2413A; }
+  .pop.big { font-size: 22px; color: #C2413A; }
+  @keyframes rise { 0% { opacity: 0; margin-top: 6px; } 15% { opacity: 1; margin-top: 0; } 75% { opacity: 1; } 100% { opacity: 0; margin-top: -26px; } }
+  #hud { position: absolute; left: 0; right: 0; top: 0; padding: max(12px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 0 max(14px, env(safe-area-inset-left)); pointer-events: none; display: none; }
+  #hud.on { display: block; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .chip { background: rgba(255,255,255,.82); border-radius: 999px; padding: 6px 12px; font-weight: 800; font-size: 16px; box-shadow: 0 2px 6px rgba(40,60,90,.15); }
+  .chip.time.low { background: #FFE2DE; color: #C2413A; }
+  .tools { margin-left: auto; display: flex; gap: 8px; }
+  .tool { pointer-events: auto; border: 0; font: inherit; cursor: pointer; }
+  .tool[hidden] { display: none; }
+  .link { margin-top: 14px; border: 0; background: none; font: inherit; font-size: 15px; font-weight: 700; color: #2D6A9A; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .link[hidden] { display: none; }
+  .actions { display: flex; flex-direction: column; align-items: center; }
+  /* Landscape phones: a wide yard, one HUD row, and screens laid out side by side. */
+  @media (orientation: landscape) and (max-height: 560px) {
+    #hud.on { display: flex; align-items: center; gap: 10px; }
+    #hud .row { flex: none; }
+    #hud .tools { margin-left: 0; order: 3; }
+    #gaugeBox { margin-top: 0; flex: 0 1 320px; padding: 5px 12px 7px; }
+    #hint { bottom: 8px; }
+    .screen { padding: 12px max(24px, env(safe-area-inset-right)) 12px max(24px, env(safe-area-inset-left)); }
+    #title:not([hidden]) { display: grid; grid-template-columns: auto minmax(0, 380px); grid-template-areas: "head card" "actions card";
+      column-gap: 32px; row-gap: 4px; align-content: center; justify-content: center; text-align: center; }
+    #title .head { grid-area: head; align-self: end; }
+    #title .card { grid-area: card; align-self: center; font-size: 13px; }
+    #title .actions { grid-area: actions; align-self: start; }
+    h1 { font-size: 28px; }
+    .sub { margin: 6px 0 4px; }
+    .btn { margin-top: 12px; padding: 11px 32px; font-size: 17px; }
+    .btn.ghost { margin-top: 10px; padding: 9px 26px; font-size: 15px; }
+    .link { margin-top: 8px; }
+    #end .actions { flex-direction: row; gap: 14px; }
+    #end .actions .btn { margin-top: 12px; }
+    .big { font-size: 38px; margin: 2px 0; }
+    .stat { padding: 6px 12px; }
+    .small { display: none; }
+  }
+  #gaugeBox { margin-top: 10px; background: rgba(255,255,255,.82); border-radius: 14px; padding: 8px 12px 10px; box-shadow: 0 2px 6px rgba(40,60,90,.15); }
+  #gaugeLabel { font-size: 13px; font-weight: 700; display: flex; justify-content: space-between; }
+  #gauge { position: relative; height: 12px; margin-top: 6px; border-radius: 6px; background: #DDE6EF; overflow: hidden; }
+  #zone { position: absolute; top: 0; bottom: 0; background: #8FD19E; }
+  #over { position: absolute; top: 0; bottom: 0; right: 0; background: #F3B3AC; }
+  #fill { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(60,110,170,.55); border-radius: 6px; }
+  #marker { position: absolute; top: -2px; bottom: -2px; width: 4px; margin-left: -2px; background: #2D6A9A; border-radius: 2px; }
+  #hint { position: absolute; left: 0; right: 0; bottom: max(14px, env(safe-area-inset-bottom)); text-align: center; color: #fff; font-weight: 700; font-size: 14px;
+    text-shadow: 0 1px 3px rgba(0,0,0,.4); pointer-events: none; opacity: 0; transition: opacity .4s; }
+  #hint.on { opacity: 1; }
+  .screen { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 28px;
+    background: linear-gradient(180deg, rgba(201,221,240,.55), rgba(238,244,250,.92) 45%, rgba(238,244,250,.92) 70%, rgba(201,221,240,.2)); text-align: center; }
+  .screen[hidden] { display: none; }
+  h1 { margin: 0; font-size: 34px; letter-spacing: 2px; color: #2D4D78; text-shadow: 0 2px 0 #fff; }
+  .sub { margin: 8px 0 18px; color: #4D6175; font-size: 15px; }
+  .card { background: rgba(255,255,255,.9); border-radius: 18px; padding: 14px 16px; text-align: left; font-size: 14px; line-height: 1.6; max-width: 330px;
+    box-shadow: 0 6px 20px rgba(40,60,90,.15); }
+  .card b { color: #2D6A9A; }
+  .card li { margin: 4px 0; }
+  .card ol { margin: 0; padding-left: 20px; }
+  .btn { margin-top: 20px; border: 0; border-radius: 999px; padding: 14px 44px; font: inherit; font-size: 19px; font-weight: 800; color: #fff; cursor: pointer;
+    background: linear-gradient(180deg, #E5675B, #C9483D); box-shadow: 0 4px 0 #9E342B, 0 8px 18px rgba(160,60,50,.35); }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #9E342B; }
+  .btn.ghost { margin-top: 12px; padding: 12px 34px; font-size: 17px; color: #2D6A9A; background: rgba(255,255,255,.94);
+    box-shadow: 0 4px 0 #B9CBDC, 0 8px 18px rgba(40,60,90,.18); }
+  .btn.ghost:active { box-shadow: 0 1px 0 #B9CBDC; }
+  #autoBar { position: absolute; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); text-align: center; }
+  #autoBar .btn { margin: 0; padding: 11px 32px; font-size: 17px; }
+  .best { margin-top: 12px; color: #4D6175; font-size: 14px; }
+  .big { font-size: 48px; font-weight: 900; color: #2D4D78; margin: 6px 0; }
+  .stats { display: flex; gap: 12px; justify-content: center; margin: 6px 0 4px; }
+  .stat { background: rgba(255,255,255,.9); border-radius: 14px; padding: 10px 14px; min-width: 88px; box-shadow: 0 4px 12px rgba(40,60,90,.12); }
+  .stat span { display: block; font-size: 22px; font-weight: 900; color: #2D6A9A; }
+  .record { color: #C2413A; font-weight: 800; margin-top: 6px; }
+  .small { font-size: 12px; color: #6B7D90; margin-top: 14px; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="view" aria-label="雪地小院"></canvas>
+  <div id="pops"></div>
+  <div id="hud">
+    <div class="row">
+      <div class="chip time" id="time">⏱ 90</div>
+      <div class="chip" id="score">★ 0</div>
+      <div class="chip" id="count">☃ 0</div>
+      <span class="tools">
+        <button class="chip tool" id="fs" aria-label="全屏" hidden>⛶</button>
+        <button class="chip tool" id="mute" aria-label="声音">🔊</button>
+      </span>
+    </div>
+    <div id="gaugeBox">
+      <div id="gaugeLabel"><span id="stageName">正在滚：底座</span><span id="gaugeTip">绿色区域刚好</span></div>
+      <div id="gauge"><div id="zone"></div><div id="over"></div><div id="fill"></div><div id="marker"></div></div>
+    </div>
+  </div>
+  <div id="autoBar" hidden><button class="btn" id="playNow">我来玩</button></div>
+  <div id="hint">← 拖动或点按雪地，推着雪球走 →</div>
+
+  <div class="screen" id="title">
+    <div class="head">
+      <h1>初雪小院</h1>
+      <div class="sub">和豆豆、乐乐、小狗饼干一起堆雪人</div>
+    </div>
+    <div class="card">
+      <ol>
+        <li>在雪地上<b>拖动或点按</b>，豆豆会推着雪球往那边滚，雪球边滚边变大。</li>
+        <li>雪球大小进入<b>绿色区域</b>，推到<b>小旗</b>处放下底座；再滚<b>身体</b>和<b>脑袋</b>，推到雪人旁会自动摞上，乐乐会来装扮。</li>
+        <li>滚太大会碎，<b>点雪球</b>可拍碎重来。接住<b>金色雪花</b>加 5 秒，饼干趴在小旗上时<b>点它</b>。</li>
+      </ol>
+    </div>
+    <div class="actions">
+      <button class="btn" id="startBtn">开始堆雪人</button>
+      <button class="btn ghost" id="watchBtn">看他们自己堆</button>
+      <button class="link" id="fsTitle" hidden>⛶ 全屏横屏</button>
+      <div class="best" id="bestTitle"></div>
+    </div>
+  </div>
+
+  <div class="screen" id="end" hidden>
+    <div class="sub" style="margin:0">时间到！</div>
+    <div class="big" id="endScore">0</div>
+    <div class="stats">
+      <div class="stat">堆好的雪人<span id="endCount">0</span></div>
+      <div class="stat">最高分<span id="endBest">0</span></div>
+    </div>
+    <div class="record" id="endRecord" hidden>新纪录！</div>
+    <div class="actions">
+      <button class="btn" id="againBtn">再玩一次</button>
+      <button class="btn ghost" id="watchBtn2">看他们自己堆</button>
+    </div>
+    <div class="small">截图分享给朋友，看看谁堆得多</div>
+  </div>
+</div>
+
+<script id="engine">
+(function (root) {
+  'use strict';
+  const W = 160;
+  const STEP = 1 / 60;
+  const ROUND = 90;
+  const CAP = 9;
+  const FIELD = [47, 154];
+  const SLOTS = [62, 83, 104, 125, 146];
+  const DOOR = 16;
+  const STAGES = [
+    { key: 'base', name: '底座', min: 150, max: 215, best: 178 },
+    { key: 'body', name: '身体', min: 80, max: 125, best: 98 },
+    { key: 'head', name: '脑袋', min: 40, max: 68, best: 52 },
+  ];
+  const BREAK = 1.3; // a ball this many times past the window cracks
+  const GROW = 1.0; // area gained per pixel rolled over fresh snow
+  const REGROW = 0.35; // snow depth falling back per second, and in a heavy snowfall
+  const HEAVY = 1.1;
+  const hex = (c) => [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)];
+  const C = Object.fromEntries(Object.entries({
+    sky0: '#C3D9EE', sky1: '#EEF4FA', sun: '#FFF6DE', sun2: '#FFE9B8',
+    far: '#D4E0EB', farSnow: '#F6F9FC', pine: '#B9CCDC', pine2: '#9EB7CB', pineSnow: '#F4F8FC',
+    earth: '#8E7B6B', earth2: '#7B6A5B',
+    snow: '#FFFFFF', snow2: '#E7EEF5', snow3: '#D2DEE9',
+    ball: '#FFFFFF', ballShade: '#DCE6F0', ballEdge: '#93A8BB',
+    wall: '#F3E4D0', wall2: '#E2CDB4', line: '#5A6479', roof: '#C9604F', roof2: '#AE4D3F', brick: '#B65A48', door: '#9C6A4E',
+    lit: '#FFD98A', lit2: '#F5B65C', flake: '#9FB7CC', gold: '#FFD447', gold2: '#F2A93B', stake: '#8A5A3A', flag: '#E5566B',
+  }).map(([k, v]) => [k, hex(v)]));
+
+  // Doudou, facing right: 12 x 14 pixels with the feet on the bottom row.
+  const KID_INK = { W: '#F4F1EA', R: '#D9443A', F: '#F6CBA8', P: '#EE9C86', k: '#2A2238', G: '#3E9B57', g: '#2F7A44', C: '#3B6FB6', c: '#2C548D', M: '#F2B33D', K: '#5A3B2E' };
+  const KID_TOP = [
+    '......WW....', '....RRRRR...', '...RRRRRRR..', '...WWWWWWW..', '...FFFFFkF..', '...FFFFFFP..',
+    '..GGGGGGGG..', '.GgCCCCCCC..', '.g.CCCCCCC..', '...CCCCCCC..', '...CCCCCCC..', '...ccccccc..',
+  ];
+  // Lele: a yellow hat with ear flaps and an orange tassel, braids, a pink scarf and a purple coat.
+  const LELE_INK = { O: '#F08A2C', Y: '#F6C445', y: '#D9A42C', H: '#7A4A30', F: '#F6CBA8', P: '#EE9C86', k: '#2A2238', G: '#E46A8C', C: '#8E5BC4', c: '#6E449E', M: '#F4F1EA', K: '#3A2E4A' };
+  const LELE_TOP = [
+    '.....OO.....', '....YYYYY...', '...YYYYYYY..', '..Hyyyyyyy..', '..HYFFFFkF..', '.HHYFFFFFP..',
+    '.H.GGGGGGG..', '.H.CCCCCCC..', '.O.CCCCCCC..', '...CCCCCCC..', '...CCCCCCC..', '...ccccccc..',
+  ];
+  const LEGS = { stand: ['....KK.KK...', '....KK.KK...'], a: ['...KK...KK..', '..KK.....KK.'], b: ['.....KKK....', '....KK.KK...'], jump: ['...KKK.KKK..', '............'] };
+  const ARMS = {
+    down: [[10, 8, 'C'], [10, 9, 'M']],
+    push: [[10, 8, 'C'], [11, 8, 'M'], [10, 9, 'C'], [11, 9, 'M']],
+    lift: [[10, 7, 'C'], [10, 6, 'C'], [11, 5, 'M'], [11, 4, 'M']],
+    pat: [[10, 7, 'C'], [11, 7, 'M']],
+    cheer: [[10, 6, 'C'], [10, 5, 'C'], [10, 4, 'M']],
+  };
+  const POSES = {
+    stand: { arms: 'down', legs: 'stand' }, walkA: { arms: 'down', legs: 'a' }, walkB: { arms: 'down', legs: 'b' },
+    pushA: { arms: 'push', legs: 'a', lean: 1 }, pushB: { arms: 'push', legs: 'b', lean: 1 },
+    lift: { arms: 'lift', legs: 'stand' }, pat: { arms: 'pat', legs: 'stand' }, cheer: { arms: 'cheer', legs: 'jump' },
+    crouch: { arms: 'pat', legs: null, drop: 2 },
+  };
+  function sprites(top, inks) {
+    return Object.fromEntries(Object.entries(POSES).map(([name, pose]) => {
+      const cells = [];
+      const drop = pose.drop || 0;
+      top.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') cells.push([x + (pose.lean && y <= 6 ? pose.lean : 0), y + drop, hex(inks[c])]); }));
+      if (pose.legs) LEGS[pose.legs].forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') cells.push([x, 12 + y, hex(inks[c])]); }));
+      for (const [x, y, c] of ARMS[pose.arms]) cells.push([x, y + drop, hex(inks[c])]);
+      return [name, cells.filter(([, y]) => y < 14)];
+    }));
+  }
+  const KID = sprites(KID_TOP, KID_INK);
+  const LELE = sprites(LELE_TOP, LELE_INK);
+  const KIT = [[11, 9, '#7A5240'], [12, 8, '#7A5240'], [13, 7, '#7A5240'], [11, 10, '#F08A2C'], [12, 10, '#F08A2C'], [13, 10, '#D2691E'], [11, 11, '#3E9B57'], [12, 11, '#3E9B57']].map(([x, y, c]) => [x, y, hex(c)]);
+  // Biscuit, a caramel puppy with a red collar, facing right: 12 x 8 pixels.
+  const DOG_INK = { b: '#D9A066', d: '#B97E45', c: '#FBEBD3', e: '#8C5A3C', k: '#2A2238', r: '#D9443A' };
+  const DOG_BODY = ['........e...', '.......bbbb.', '.......bkbbk', '......rbbccc', '.bbbbbrbbcc.', '.bbbbbbbbb..', '.bcccbbbbb..'];
+  const DOG_POSES = {
+    stand: { body: DOG_BODY, tail: [[0, 1], [1, 2], [1, 3]], legs: '.b.b...b.b..' },
+    wag: { body: DOG_BODY, tail: [[0, 3], [0, 2], [1, 3]], legs: '.b.b...b.b..' },
+    runA: { body: DOG_BODY, tail: [[0, 2], [1, 3]], legs: 'b...b.b...b.' },
+    runB: { body: DOG_BODY, tail: [[0, 1], [1, 2], [1, 3]], legs: '..bb...bb...' },
+    dig: { body: ['............', '............', '.......e....', '.bbbbbbbrbb.', '.bbbbbbbrbkb', '.bcccbbbbbcc', '.bbbbbbbbbbk'], tail: [[0, 1], [0, 2], [1, 2]], legs: '.b.b....b...' },
+    lie: { body: ['............', '............', '............', '............', '.......e....', '......bbbb..', '.bbbbbrbkbbc'], tail: [[0, 6]], legs: '.bcccbbbbbb.' },
+  };
+  const DOG = Object.fromEntries(Object.entries(DOG_POSES).map(([name, pose]) => {
+    const cells = [];
+    pose.body.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') cells.push([x, y, hex(DOG_INK[c])]); }));
+    for (const [x, y] of pose.tail) cells.push([x, y, hex(DOG_INK.d)]);
+    [...pose.legs].forEach((c, x) => { if (c !== '.') cells.push([x, 7, hex(DOG_INK[c])]); });
+    return [name, cells];
+  }));
+  const SIGNS = {
+    heart: { color: hex('#E5566B'), rows: ['.r.r.', 'rrrrr', '.rrr.', '..r..'] },
+    bang: { color: hex('#EFA92F'), rows: ['r', 'r', 'r', '.', 'r'] },
+  };
+  const HATS = ['beanie', 'top', 'bucket'];
+  const HAT_COLORS = ['#D9443A', '#2E6FB0', '#7A5BC4', '#E0A21C', '#3E9B57'];
+  const SCARF_COLORS = ['#D9443A', '#3E9B57', '#E46A8C', '#F08A2C', '#2E6FB0'];
+  const ARM_STYLES = ['up', 'down', 'wave'];
+  const COAL = '#2A2E3A';
+  const radius = (area) => Math.sqrt(area / Math.PI);
+  function forDisc(cx, cy, r, fn) {
+    for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y += 1) {
+      for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x += 1) {
+        const dx = x + 0.5 - cx;
+        const dy = y + 0.5 - cy;
+        if (dx * dx + dy * dy <= r * r) fn(x, y, dx, dy);
+      }
+    }
+  }
+
+  function createGame(options) {
+    const H = options.H;
+    // Portrait screens use the default width; landscape ones get a wider yard with more room for snowmen.
+    const W = Math.max(160, Math.round(options.W || 160));
+    const FIELD = [47, W - 6];
+    const SLOTS = [];
+    for (let x = 62; x <= W - 14; x += 21) SLOTS.push(x);
+    const random = options.random || Math.random;
+    const pick = (list, avoid) => {
+      const fresh = list.filter((item) => !(avoid || []).includes(item));
+      const from = fresh.length ? fresh : list;
+      return from[Math.floor(random() * from.length)];
+    };
+    const GY = H - Math.max(18, Math.min(40, Math.round(H * 0.15)));
+    const bg = new Uint8ClampedArray(W * H * 4);
+    const depth = new Float32Array(W);
+    const capAt = (x) => (x < 42 ? 4 : CAP);
+    const inside = (x, y) => x >= 0 && x < W && y >= 0 && y < H;
+
+    // ---- Scenery ----
+    function paint(x, y, c) {
+      if (!inside(x, y)) return;
+      const i = (y * W + x) * 4;
+      bg[i] = c[0]; bg[i + 1] = c[1]; bg[i + 2] = c[2]; bg[i + 3] = 255;
+    }
+    function box(x, y, w, h, c) { for (let yy = y; yy < y + h; yy += 1) for (let xx = x; xx < x + w; xx += 1) paint(xx, yy, c); }
+    for (let y = 0; y < GY; y += 1) {
+      const k = Math.floor(y / GY * 8) / 7;
+      const c = C.sky0.map((v, i) => Math.round(v + (C.sky1[i] - v) * k));
+      for (let x = 0; x < W; x += 1) paint(x, y, c);
+    }
+    forDisc(W - 32, Math.round(GY * 0.17), 11, (x, y, dx, dy) => paint(x, y, dx * dx + dy * dy > 64 ? C.sun2 : C.sun));
+    const hillTop = (x) => Math.round(GY - 30 + 6 * Math.sin(x * 0.035 + 1) + 3 * Math.sin(x * 0.11 + 2));
+    for (let x = 0; x < W; x += 1) {
+      const top = hillTop(x);
+      for (let y = top; y < GY; y += 1) paint(x, y, y < top + 2 ? C.farSnow : C.far);
+    }
+    function fir(cx, foot, tall, color) {
+      for (let i = 0; i < tall; i += 1) {
+        const half = Math.floor(i * 0.45);
+        const y = foot - tall + i;
+        box(cx - half, y, half * 2 + 1, 1, color);
+        if (i % 4 === 1 && half > 0) { paint(cx - half, y, C.pineSnow); paint(cx + half, y, C.pineSnow); }
+      }
+      paint(cx, foot - tall, C.pineSnow);
+    }
+    for (let k = 0; k < Math.ceil(W / 12) + 1; k += 1) { const cx = 6 + k * 12 + (k % 3) * 2; fir(cx, hillTop(cx) + 4, 9 + (k * 5) % 5, C.pine); }
+    for (let k = 0; k * 17 + 52 <= W - 2; k += 1) { const cx = 52 + k * 17 + (k % 2) * 4; fir(cx, GY - 1, 14 + (k * 7) % 6, C.pine2); }
+    // Cottage.
+    box(8, GY - 15, 31, 15, C.wall);
+    for (let x = 14; x < 38; x += 6) box(x, GY - 14, 1, 14, C.wall2);
+    box(8, GY - 15, 1, 15, C.line);
+    box(38, GY - 15, 1, 15, C.line);
+    for (let i = 0; i <= 10; i += 1) {
+      const y = GY - 16 - i;
+      const x0 = 4 + 2 * i;
+      const x1 = 42 - 2 * i;
+      if (x1 < x0) break;
+      box(x0, y, x1 - x0 + 1, 1, i % 3 === 1 ? C.roof2 : C.roof);
+      paint(x0, y, C.line);
+      paint(x1, y, C.line);
+      paint(x0 + 1, y, C.snow);
+    }
+    box(22, GY - 27, 5, 2, C.snow);
+    box(30, GY - 32, 5, 10, C.brick);
+    box(30, GY - 32, 1, 10, C.line);
+    box(34, GY - 32, 1, 10, C.line);
+    box(29, GY - 33, 7, 1, C.line);
+    box(29, GY - 34, 7, 1, C.snow);
+    box(12, GY - 11, 8, 11, C.line);
+    box(13, GY - 10, 6, 10, C.door);
+    paint(17, GY - 5, C.lit2);
+    box(22, GY - 12, 14, 8, C.line);
+    box(23, GY - 11, 12, 6, C.lit);
+    box(23, GY - 7, 12, 2, C.lit2);
+    box(28, GY - 11, 2, 6, C.line);
+    box(23, GY - 9, 12, 1, C.line);
+    for (let y = GY; y < H; y += 1) {
+      for (let x = 0; x < W; x += 1) paint(x, y, (x * 7 + y * 13) % 11 === 0 || (x * 3 + y * 5) % 17 === 0 ? C.earth2 : C.earth);
+    }
+
+    // ---- State ----
+    let phase = 'ready';
+    let time = ROUND;
+    let score = 0;
+    let built = 0;
+    let combo = 0;
+    let elapsed = 0;
+    let sinceStart = 0;
+    let ball = null;
+    let spawnWait = 0;
+    let target = null;
+    let lifting = null;
+    let cur = null;
+    let order = 0;
+    let hintWait = 0;
+    let heavy = 0;
+    let heavyWait = 22;
+    let goldWait = 8;
+    let blockWait = 14;
+    let doorOpen = 0;
+    let lastTick = ROUND;
+    let sites = [];
+    let auto = false; // watch mode: the autopilot plays and the clock stands still
+    let pilotWait = 0;
+    let pilotDir = 1;
+    const kid = { x: 72, dir: 1, pose: 'stand', stride: 0, hop: 0, lift: 0, turn: null, spawn: null };
+    const lele = { x: DOOR, dir: 1, pose: 'stand', stride: 0, hop: 0, inside: true, carry: false, job: null };
+    const dog = { x: 100, dir: 1, pose: 'stand', stride: 0, hop: 0, act: 'idle', t: 1, to: 100, then: null };
+    let queue = [];
+    let flakes = [];
+    let golds = [];
+    let bits = [];
+    let events = [];
+    const emit = (e) => events.push(e);
+    const pop = (text, x, y, tone) => emit({ type: 'pop', text, x, y, tone: tone || '' });
+    const sound = (name) => emit({ type: 'sound', name });
+
+    function freshSnow() {
+      for (let x = 0; x < W; x += 1) depth[x] = Math.min(capAt(x), Math.max(2.5, 4.6 + 1.3 * Math.sin(x * 0.08) + 0.8 * Math.sin(x * 0.21 + 1)));
+    }
+    freshSnow();
+    const depthAt = (x) => depth[Math.max(0, Math.min(W - 1, Math.round(x)))];
+    const surface = (x) => {
+      let s = 0;
+      for (let k = -1; k <= 1; k += 1) s += depthAt(x + k);
+      return GY - s / 3;
+    };
+    const feetAt = (x) => GY - 1 - Math.max(0, Math.round(depthAt(x)) - 2);
+    const stage = () => (cur ? STAGES[Math.min(2, cur.balls.length)] : STAGES[0]);
+    function newBall(x) {
+      const b = { x, area: 12, r: radius(12), y: 0, roll: 0 };
+      b.y = surface(x) - b.r + 1;
+      return b;
+    }
+    function seatBall() {
+      if (!ball) return;
+      ball.r = radius(ball.area);
+      ball.y = surface(ball.x) - ball.r + 1;
+    }
+    function newSite() {
+      let free = SLOTS.filter((x) => !sites.some((s) => s.x === x));
+      if (!free.length) {
+        // The oldest finished snowman melts back into snow to make room.
+        const done = sites.filter((s) => s.done);
+        const old = (done.length ? done : sites).reduce((a, b) => (a.order <= b.order ? a : b));
+        for (const b of old.balls) for (let x = Math.floor(old.x - b.r); x <= Math.ceil(old.x + b.r); x += 1) if (x >= 0 && x < W) depth[x] = Math.min(capAt(x), depth[x] + b.area / (b.r * 2) * 0.5);
+        sites = sites.filter((s) => s !== old);
+        queue = queue.filter((s) => s !== old);
+        free = [old.x];
+      }
+      const away = free.filter((x) => !ball || Math.abs(x - ball.x) > 18);
+      const x = pick(away.length ? away : free);
+      const others = sites.map((s) => s);
+      const site = {
+        x, balls: [], pieces: 0, done: false, order: 0,
+        hat: pick(HATS, others.map((s) => s.hat)), hatColor: pick(HAT_COLORS, others.map((s) => s.hatColor)),
+        scarf: pick(SCARF_COLORS, others.map((s) => s.scarf)), arms: pick(ARM_STYLES),
+      };
+      sites.push(site);
+      cur = site;
+      return site;
+    }
+    // Where the next ball starts: beside the kid for a base, otherwise on the roomier side of the snowman,
+    // so there is always a long run of snow to roll it over.
+    function spawnPoint() {
+      const r0 = radius(12);
+      const base = cur && cur.balls[0];
+      if (!base) {
+        const x = Math.max(FIELD[0] + r0 + 1, Math.min(FIELD[1] - r0 - 1, kid.x + kid.dir * (r0 + 4.5)));
+        return { x, dir: kid.dir };
+      }
+      const side = FIELD[1] - (cur.x + base.r) >= cur.x - base.r - FIELD[0] ? 1 : -1;
+      return { x: cur.x + side * (base.r + r0 + 6), dir: side };
+    }
+    function crack(text) {
+      if (!ball) return;
+      for (let x = Math.floor(ball.x - ball.r); x <= Math.ceil(ball.x + ball.r); x += 1) {
+        if (x >= 0 && x < W) depth[x] = Math.min(capAt(x), depth[x] + ball.area / (ball.r * 2 + 1) * 0.45);
+      }
+      for (let n = 0; n < 16; n += 1) {
+        bits.push({ kind: 'chunk', x: ball.x + (random() * 2 - 1) * ball.r, y: ball.y + (random() * 2 - 1) * ball.r, vx: (random() * 2 - 1) * 26, vy: -10 - random() * 22, life: 1.2, color: random() < 0.5 ? C.snow : C.ballShade });
+      }
+      pop(text, ball.x, ball.y - ball.r - 4, 'bad');
+      sound('crack');
+      emit({ type: 'buzz' });
+      ball = null;
+      combo = 0;
+      spawnWait = 0.7;
+    }
+    function award(a, st, x, y) {
+      const acc = Math.max(0, 1 - Math.abs(a - st.best) / ((st.max - st.min) / 2));
+      const pts = 20 + Math.round(30 * acc);
+      score += pts;
+      pop((acc > 0.85 ? '完美！' : acc > 0.5 ? '不错！' : '') + '+' + pts, x, y, acc > 0.85 ? 'good' : '');
+      sound(acc > 0.85 ? 'perfect' : 'stack');
+    }
+    function placeBase() {
+      const st = STAGES[0];
+      const r = radius(ball.area);
+      cur.balls.push({ x: cur.x, area: ball.area, r, y: surface(cur.x) - r + 1.2 });
+      award(ball.area, st, cur.x, cur.balls[0].y - r - 3);
+      ball = null;
+      spawnWait = 0.6;
+      kid.dir = kid.x < cur.x ? -1 : 1;
+    }
+    function startLift() {
+      const top = cur.balls[cur.balls.length - 1];
+      lifting = { site: cur, ball, from: [ball.x, ball.y], t: 0, high: cur.balls.length === 2 };
+      ball = null;
+      kid.dir = top.x > kid.x ? 1 : -1;
+    }
+    function finishLift() {
+      const { site, ball: b, high } = lifting;
+      const below = site.balls[site.balls.length - 1];
+      const r = radius(b.area);
+      const st = STAGES[site.balls.length];
+      site.balls.push({ x: site.x, area: b.area, r, y: below.y - below.r - r + 1.4 });
+      award(b.area, st, site.x, site.balls[site.balls.length - 1].y - r - 3);
+      lifting = null;
+      kid.lift = 0;
+      spawnWait = 0.5;
+      kid.dir = kid.x < site.x ? -1 : 1;
+      if (high) {
+        pop('摞好啦！乐乐来装扮', site.x, site.balls[2].y - 14, 'good');
+        queue.push(site);
+        newSite();
+      }
+    }
+
+    // ---- Doudou ----
+    function control(dt) {
+      if (kid.hop > 0) kid.hop = Math.max(0, kid.hop - dt);
+      if (lifting) {
+        lifting.t = Math.min(1, lifting.t + dt / 0.55);
+        const e = lifting.t * lifting.t * (3 - 2 * lifting.t);
+        const site = lifting.site;
+        const top = site.balls[site.balls.length - 1];
+        const r = radius(lifting.ball.area);
+        lifting.ball.r = r;
+        lifting.ball.x = lifting.from[0] + (site.x - lifting.from[0]) * e;
+        lifting.ball.y = lifting.from[1] + (top.y - top.r - r + 1.4 - lifting.from[1]) * e - 6 * Math.sin(Math.PI * e);
+        kid.pose = 'lift';
+        kid.lift = lifting.high ? 6 * Math.sin(Math.PI * lifting.t) : 0;
+        if (lifting.t >= 1) finishLift();
+        return;
+      }
+      if (kid.turn) {
+        const turn = kid.turn;
+        turn.t = Math.min(1, turn.t + dt / 0.28);
+        kid.x = turn.from + (turn.to - turn.from) * turn.t;
+        kid.lift = 6 * Math.sin(Math.PI * turn.t);
+        kid.pose = 'walkA';
+        if (turn.t >= 1) {
+          kid.turn = null;
+          kid.lift = 0;
+          kid.dir = -kid.dir;
+        }
+        return;
+      }
+      if (!ball) {
+        if (phase !== 'play') { kid.pose = phase === 'over' ? (Math.floor(elapsed * 2) % 2 ? 'cheer' : 'stand') : 'stand'; return; }
+        if (!kid.spawn) kid.spawn = spawnPoint();
+        const stand = kid.spawn.x - kid.spawn.dir * (radius(12) + 4.5);
+        const d = stand - kid.x;
+        if (Math.abs(d) > 0.5) {
+          const step = Math.min(Math.abs(d), 40 * dt);
+          kid.dir = Math.sign(d);
+          kid.x += kid.dir * step;
+          kid.stride += step;
+          kid.pose = Math.floor(kid.stride / 4) % 2 ? 'walkA' : 'walkB';
+          return;
+        }
+        kid.x = stand;
+        kid.dir = kid.spawn.dir;
+        spawnWait -= dt;
+        kid.pose = 'crouch';
+        if (spawnWait <= 0) {
+          ball = newBall(kid.spawn.x);
+          kid.spawn = null;
+        }
+        return;
+      }
+      if (target === null || phase !== 'play') {
+        kid.pose = 'stand';
+        kid.x = ball.x - kid.dir * (ball.r + 4.5);
+        return;
+      }
+      const goal = Math.max(FIELD[0] + ball.r, Math.min(FIELD[1] - ball.r, target));
+      const gap = goal - ball.x;
+      if (Math.abs(gap) < 0.6) { kid.pose = 'stand'; return; }
+      const want = Math.sign(gap);
+      if (want !== kid.dir) {
+        kid.turn = { from: kid.x, to: ball.x + kid.dir * (ball.r + 4.5), t: 0 };
+        return;
+      }
+      const speed = Math.max(16, 42 - ball.r * 2);
+      const move = Math.min(Math.abs(gap), speed * dt);
+      // The ball grows with the depth of the snow under it and leaves a shallower track behind.
+      // Rolling over your own track is slow, fresh snow is fast.
+      let under = 0;
+      let cols = 0;
+      for (let x = Math.floor(ball.x - ball.r * 0.55); x <= Math.ceil(ball.x + ball.r * 0.55); x += 1) {
+        if (x < 0 || x >= W) continue;
+        under += depth[x];
+        cols += 1;
+        depth[x] = Math.max(0.6, depth[x] - move * 0.22);
+      }
+      const fresh = cols ? Math.min(1, under / cols / 3.5) : 0;
+      ball.area += move * GROW * (0.15 + 0.85 * fresh);
+      ball.x += want * move;
+      ball.roll += want * move / ball.r;
+      seatBall();
+      kid.x = ball.x - kid.dir * (ball.r + 4.5);
+      kid.stride += move;
+      kid.pose = Math.floor(kid.stride / 3) % 2 ? 'pushA' : 'pushB';
+    }
+    function rules(dt) {
+      hintWait -= dt;
+      if (!ball || !cur || lifting) return;
+      const st = stage();
+      const a = ball.area;
+      if (a > st.max * BREAK) { crack('太大，碎了！'); return; }
+      const hint = (text, tone) => {
+        if (hintWait > 0) return;
+        hintWait = 2.6;
+        pop(text, ball.x, ball.y - ball.r - 4, tone);
+      };
+      if (a > st.max && hintWait <= 0) hint('太大了！点雪球拍碎', 'bad');
+      if (cur.balls.length === 0) {
+        if (Math.abs(ball.x - cur.x) > 3.5) return;
+        if (dog.act === 'block') { hint('饼干挡着呢，点它！', 'bad'); return; }
+        if (a >= st.min && a <= st.max) placeBase();
+        else if (a < st.min) hint('再滚大一点');
+      } else {
+        const top = cur.balls[0];
+        if (Math.abs(ball.x - cur.x) > top.r + ball.r + 3) return;
+        if (a >= st.min && a <= st.max) startLift();
+        else if (a < st.min) hint('还不够大');
+      }
+    }
+
+    // ---- Lele ----
+    function leleStep(dt) {
+      if (lele.hop > 0) lele.hop = Math.max(0, lele.hop - dt);
+      if (lele.inside) {
+        if (!queue.length || phase === 'ready') return;
+        lele.job = { site: queue.shift(), step: 'out', t: 0 };
+        lele.inside = false;
+        lele.carry = true;
+        lele.x = DOOR;
+        doorOpen = 0.5;
+      }
+      const job = lele.job;
+      const walkTo = (x) => {
+        const d = x - lele.x;
+        const s = Math.min(Math.abs(d), 40 * dt);
+        if (d) lele.dir = Math.sign(d);
+        lele.x += Math.sign(d) * s;
+        lele.stride += s;
+        lele.pose = Math.floor(lele.stride / 4) % 2 ? 'walkA' : 'walkB';
+        return Math.abs(x - lele.x) < 0.01;
+      };
+      if (!job) return;
+      if (job.step === 'out') {
+        if (!sites.includes(job.site)) { job.step = 'home'; return; }
+        if (walkTo(job.site.x - job.site.balls[0].r - 7)) { job.step = 'dress'; job.t = 0; lele.dir = 1; }
+      } else if (job.step === 'dress') {
+        job.t += dt;
+        lele.pose = Math.floor(job.t / 0.2) % 2 ? 'pat' : 'stand';
+        const want = Math.min(7, Math.floor(job.t / 0.22) + 1);
+        while (job.site.pieces < want) {
+          job.site.pieces += 1;
+          const head = job.site.balls[2];
+          bits.push({ kind: 'spark', x: job.site.x, y: job.site.pieces === 7 ? head.y - head.r - 2 : head.y, life: 0.5, color: job.site.pieces === 7 ? hex(job.site.hatColor) : C.snow });
+          if (job.site.pieces === 6) lele.carry = false;
+          sound('dress');
+        }
+        if (job.site.pieces >= 7) {
+          job.site.done = true;
+          order += 1;
+          job.site.order = order;
+          if (phase === 'play') {
+            built += 1;
+            combo += 1;
+            const bonus = 100 + 50 * (combo - 1);
+            score += bonus;
+            const head = job.site.balls[2];
+            pop((combo > 1 ? combo + ' 连击！' : '雪人完成！') + '+' + bonus, job.site.x, head.y - head.r - 8, 'good');
+            bits.push({ kind: 'heart', x: job.site.x - 2, y: head.y - head.r - 14, life: 1.4 });
+            sound('done');
+          }
+          lele.hop = 0.45;
+          job.step = 'cheer';
+          job.t = 0;
+        }
+      } else if (job.step === 'cheer') {
+        job.t += dt;
+        lele.pose = 'cheer';
+        if (job.t > 0.7) job.step = 'home';
+      } else if (job.step === 'home') {
+        lele.carry = false;
+        if (walkTo(DOOR)) {
+          doorOpen = 0.5;
+          lele.inside = true;
+          lele.job = null;
+          lele.pose = 'stand';
+        }
+      }
+    }
+
+    // ---- Biscuit ----
+    function dogTo(x, then) {
+      dog.to = Math.max(FIELD[0] - 4, Math.min(FIELD[1] + 2, x));
+      dog.act = 'trot';
+      dog.then = then || null;
+    }
+    function dogStep(dt) {
+      if (dog.hop > 0) dog.hop = Math.max(0, dog.hop - dt);
+      dog.t -= dt;
+      blockWait -= dt;
+      if (dog.act === 'block') {
+        dog.pose = 'lie';
+        if (!cur || cur.balls.length || Math.abs(cur.x - dog.x) > 1 || phase !== 'play') { dog.act = 'idle'; dog.t = 0.5; }
+        return;
+      }
+      if (dog.act === 'trot') {
+        const d = dog.to - dog.x;
+        const s = Math.min(Math.abs(d), 34 * dt);
+        if (d) dog.dir = Math.sign(d);
+        dog.x += Math.sign(d) * s;
+        dog.stride += s;
+        dog.pose = Math.floor(dog.stride / 3) % 2 ? 'runA' : 'runB';
+        if (Math.abs(dog.to - dog.x) < 0.01) {
+          dog.act = dog.then || 'idle';
+          dog.then = null;
+          dog.t = dog.act === 'dig' ? 1.4 : 0.8 + random() * 1.6;
+          if (dog.act === 'block') {
+            if (!cur || cur.balls.length || phase !== 'play') dog.act = 'idle';
+            else { pop('饼干趴在小旗上了，点它！', dog.x, feetAt(dog.x) - 12, 'bad'); sound('bark'); }
+          }
+        }
+        return;
+      }
+      if (dog.act === 'dig') {
+        dog.pose = 'dig';
+        if (Math.floor(dog.t / 0.12) !== Math.floor((dog.t + dt) / 0.12)) {
+          const x = Math.round(dog.x + dog.dir * 5);
+          if (x >= 0 && x < W && depth[x] > 1) depth[x] -= 0.6;
+          bits.push({ kind: 'chunk', x: dog.x - dog.dir * 2, y: feetAt(dog.x) - 2, vx: -dog.dir * (8 + random() * 10), vy: -8 - random() * 8, life: 1, color: C.snow });
+        }
+        if (dog.t <= 0) { dog.act = 'idle'; dog.t = 1; }
+        return;
+      }
+      dog.pose = Math.floor(elapsed * 4) % 2 ? 'wag' : 'stand';
+      if (ball && Math.abs(ball.x - dog.x) < ball.r + 9) { dogTo(dog.x + Math.sign(dog.x - ball.x || 1) * 26); return; }
+      if (dog.t > 0) return;
+      const r = random();
+      if (phase === 'play' && blockWait <= 0 && cur && !cur.balls.length && (!ball || Math.abs(ball.x - cur.x) > 26)) {
+        blockWait = 16 + random() * 10;
+        dogTo(cur.x, 'block');
+      } else if (r < 0.4) dogTo(kid.x - kid.dir * (10 + random() * 6));
+      else if (r < 0.6) { dog.act = 'dig'; dog.t = 1.2; }
+      else if (r < 0.72) { dog.hop = 0.4; dog.t = 0.9; }
+      else dogTo(FIELD[0] + random() * (FIELD[1] - FIELD[0]));
+    }
+
+    // ---- Weather ----
+    function weather(dt) {
+      if (phase === 'play') {
+        heavyWait -= dt;
+        if (heavyWait <= 0 && heavy <= 0) {
+          heavy = 6;
+          heavyWait = 24 + random() * 10;
+          pop('大雪来啦，雪变厚了！', W / 2, GY * 0.45, 'good');
+          sound('wind');
+        }
+      }
+      if (heavy > 0) heavy -= dt;
+      const rate = heavy > 0 ? HEAVY : REGROW;
+      for (let x = 0; x < W; x += 1) depth[x] = Math.min(capAt(x), depth[x] + rate * dt * (0.6 + 0.8 * ((x * 37) % 10) / 10));
+      const want = heavy > 0 ? 120 : 50;
+      while (flakes.length < want) flakes.push({ x: random() * W, y: flakes.length < 40 && elapsed < 0.1 ? random() * GY : -2 - random() * 10, vy: 9 + random() * 8, sway: random() * 6.28, big: random() < 0.2 });
+      for (let n = flakes.length - 1; n >= 0; n -= 1) {
+        const f = flakes[n];
+        f.y += f.vy * dt;
+        f.x = (f.x + Math.sin(f.sway + elapsed * 1.3) * 5 * dt + W) % W;
+        if (f.y >= GY - depthAt(f.x)) {
+          if (flakes.length > want) flakes.splice(n, 1);
+          else { f.y = -2 - random() * 6; f.x = random() * W; }
+        }
+      }
+      if (phase === 'play') {
+        goldWait -= dt;
+        if (goldWait <= 0) {
+          golds.push({ x: FIELD[0] + 6 + random() * (FIELD[1] - FIELD[0] - 12), y: -4, vy: 11, sway: random() * 6.28 });
+          goldWait = 7 + random() * 6;
+        }
+      }
+      for (let n = golds.length - 1; n >= 0; n -= 1) {
+        const f = golds[n];
+        f.y += f.vy * dt;
+        f.x += Math.sin(f.sway + elapsed * 2) * 9 * dt;
+        const feet = feetAt(kid.x) - kid.lift;
+        const byBall = ball && Math.hypot(f.x - ball.x, f.y - ball.y) < ball.r + 3;
+        const byKid = Math.abs(f.x - kid.x) < 7 && f.y > feet - 15 && f.y < feet + 1;
+        if (phase === 'play' && (byBall || byKid)) {
+          if (!auto) time += 5;
+          score += 30;
+          pop(auto ? '+30' : '+5秒', f.x, f.y - 4, 'gold');
+          for (let k = 0; k < 6; k += 1) bits.push({ kind: 'spark', x: f.x + (random() * 2 - 1) * 4, y: f.y + (random() * 2 - 1) * 4, life: 0.5, color: C.gold });
+          sound('gold');
+          golds.splice(n, 1);
+        } else if (f.y >= GY - depthAt(f.x)) {
+          bits.push({ kind: 'spark', x: f.x, y: f.y, life: 0.6, color: C.gold2 });
+          golds.splice(n, 1);
+        }
+      }
+      for (let n = bits.length - 1; n >= 0; n -= 1) {
+        const b = bits[n];
+        b.life -= dt;
+        if (b.kind === 'chunk') {
+          b.vy += 70 * dt;
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          if (b.y >= GY - depthAt(b.x)) b.life = 0;
+        } else if (b.kind === 'heart') b.y -= 6 * dt;
+        if (b.life <= 0) bits.splice(n, 1);
+      }
+      if (doorOpen > 0) doorOpen -= dt;
+    }
+
+    // Autopilot: roll over fresh snow, and head for the snowman once the ball will arrive about the right size.
+    function pilot() {
+      if (dog.act === 'block') tap(dog.x, feetAt(dog.x) - 3);
+      if (!ball || lifting || !cur) return;
+      const st = stage();
+      const goal = cur.balls.length ? cur.x + Math.sign(ball.x - cur.x || 1) * (cur.balls[0].r + ball.r) : cur.x;
+      const arrive = ball.area + Math.abs(ball.x - goal) * 0.8;
+      if (ball.area > st.max) {
+        crack('拍碎重来');
+        return;
+      }
+      if ((arrive >= st.min + 3 && arrive <= st.max - 6) || ball.area >= st.min + 3) {
+        target = goal;
+        return;
+      }
+      const lo = cur.balls.length && ball.x > cur.x ? cur.x + cur.balls[0].r + ball.r + 3 : FIELD[0] + ball.r + 0.5;
+      const hi = cur.balls.length && ball.x < cur.x ? cur.x - cur.balls[0].r - ball.r - 3 : FIELD[1] - ball.r - 0.5;
+      if (ball.x >= hi - 1.5) pilotDir = -1;
+      if (ball.x <= lo + 1.5) pilotDir = 1;
+      target = pilotDir > 0 ? hi : lo;
+    }
+
+    function step() {
+      const dt = STEP;
+      if (auto && phase === 'play') {
+        pilotWait -= 1;
+        if (pilotWait <= 0) {
+          pilotWait = 6;
+          pilot();
+        }
+      }
+      elapsed += dt;
+      if (phase === 'play') {
+        sinceStart += dt;
+        if (!auto) time -= dt;
+        const whole = Math.ceil(time);
+        if (whole !== lastTick && whole <= 5 && whole > 0) sound('tick');
+        lastTick = whole;
+        if (time <= 0) {
+          time = 0;
+          phase = 'over';
+          target = null;
+          emit({ type: 'over', score, built });
+        }
+      }
+      control(dt);
+      rules(dt);
+      leleStep(dt);
+      dogStep(dt);
+      weather(dt);
+    }
+
+    function start(opts) {
+      auto = Boolean(opts && opts.auto);
+      pilotWait = 0;
+      pilotDir = 1;
+      freshSnow();
+      phase = 'play';
+      time = ROUND;
+      score = 0;
+      built = 0;
+      combo = 0;
+      sinceStart = 0;
+      lastTick = ROUND;
+      heavy = 0;
+      heavyWait = 20;
+      goldWait = 6;
+      blockWait = 12;
+      sites = [];
+      queue = [];
+      golds = [];
+      bits = [];
+      lifting = null;
+      target = null;
+      order = 0;
+      Object.assign(kid, { x: 72, dir: 1, pose: 'stand', hop: 0, lift: 0, turn: null, spawn: null });
+      Object.assign(lele, { x: DOOR, inside: true, carry: false, job: null, hop: 0 });
+      Object.assign(dog, { x: 112, dir: -1, act: 'idle', t: 1.5, hop: 0 });
+      ball = newBall(72 + radius(12) + 4.5);
+      newSite();
+      sound('start');
+    }
+
+    // ---- Drawing ----
+    function put(out, x, y, c) {
+      if (!inside(x, y)) return;
+      const o = (y * W + x) * 4;
+      out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; out[o + 3] = 255;
+    }
+    function mix(out, x, y, c, a) {
+      if (!inside(x, y)) return;
+      const o = (y * W + x) * 4;
+      for (let k = 0; k < 3; k += 1) out[o + k] = out[o + k] * (1 - a) + c[k] * a;
+    }
+    function drawSprite(out, cells, x0, feet, dir, h) {
+      const left = Math.round(x0) - 6;
+      for (const [x, y, c] of cells) put(out, left + (dir < 0 ? 11 - x : x), feet - (h - 1) + y, c);
+    }
+    function sinkFeet(out, x0, feet) {
+      const left = Math.round(x0) - 6;
+      for (let x = left; x < left + 12; x += 1) {
+        if (x < 0 || x >= W) continue;
+        const top = GY - Math.round(depth[x]);
+        for (const y of [feet - 1, feet]) if (y >= top && y < GY) put(out, x, y, y === top ? C.snow : C.snow2);
+      }
+    }
+    function drawPerson(out, p, inks, carry) {
+      const up = p.lift + (p.hop > 0 ? 6 * Math.sin(Math.PI * (1 - p.hop / 0.45)) : 0);
+      const feet = feetAt(p.x) - Math.round(up);
+      const cells = (inks[p.pose] || inks.stand).concat(carry && /^(stand|walk)/.test(p.pose) ? KIT : []);
+      drawSprite(out, cells, p.x, feet, p.dir, 14);
+      if (up < 1) sinkFeet(out, p.x, feet);
+    }
+    function drawBall(out, b, rolling) {
+      const within = (x, y) => (x + 0.5 - b.x) ** 2 + (y + 0.5 - b.y) ** 2 <= b.r * b.r;
+      forDisc(b.x, b.y, b.r, (x, y, dx, dy) => {
+        const edge = !within(x - 1, y) || !within(x + 1, y) || !within(x, y - 1) || !within(x, y + 1);
+        put(out, x, y, edge ? C.ballEdge : dx * 0.55 + dy * 0.75 > b.r * 0.42 ? C.ballShade : C.ball);
+      });
+      if (rolling) for (let k = 0; k < 2; k += 1) {
+        const a = b.roll + k * Math.PI;
+        put(out, Math.floor(b.x + Math.cos(a) * b.r * 0.55), Math.floor(b.y + Math.sin(a) * b.r * 0.55), C.ballShade);
+      }
+    }
+    function decoration(site) {
+      const out = [];
+      if (site.balls.length < 3 || site.pieces === 0) return out;
+      const [, mid, head] = site.balls;
+      const xc = Math.round(site.x);
+      const hy = Math.round(head.y);
+      const my = Math.round(mid.y);
+      const add = (x, y, color) => out.push([x, y, hex(color)]);
+      const pieces = [
+        () => { add(xc - 2, hy - 1, COAL); add(xc + 1, hy - 1, COAL); },
+        () => { add(xc - 1, hy, '#F08A2C'); add(xc, hy, '#F08A2C'); add(xc + 1, hy, '#F08A2C'); add(xc + 2, hy, '#D2691E'); },
+        () => { add(xc - 2, hy + 1, COAL); add(xc - 1, hy + 2, COAL); add(xc, hy + 2, COAL); add(xc + 1, hy + 1, COAL); },
+        () => { for (const y of [my - 2, my + 1]) { add(xc - 1, y, COAL); add(xc, y, COAL); } },
+        () => {
+          const left = Math.floor(site.x - mid.r) - 1;
+          const right = Math.ceil(site.x + mid.r);
+          const up = [[0, 0], [-1, -1], [-2, -2], [-3, -2]];
+          const down = [[0, 0], [-1, 1], [-2, 1], [-3, 2]];
+          const wave = [[0, 0], [-1, -1], [-1, -2], [-2, -3]];
+          (site.arms === 'down' ? down : up).forEach(([dx, dy]) => add(left + dx, my - 1 + dy, '#7A5240'));
+          (site.arms === 'up' ? up : site.arms === 'down' ? down : wave).forEach(([dx, dy]) => add(right - dx, my - 1 + dy, '#7A5240'));
+        },
+        () => {
+          const ny = Math.round(head.y + head.r) - 1;
+          for (let x = xc - 3; x <= xc + 2; x += 1) add(x, ny, site.scarf);
+          add(xc + 2, ny + 1, site.scarf); add(xc + 2, ny + 2, site.scarf); add(xc + 3, ny + 2, site.scarf);
+        },
+        () => {
+          const top = Math.round(head.y - head.r);
+          if (site.hat === 'beanie') {
+            for (let x = xc - 2; x <= xc + 1; x += 1) add(x, top - 1, site.hatColor);
+            for (let x = xc - 3; x <= xc + 2; x += 1) { add(x, top, site.hatColor); add(x, top + 1, '#F4F1EA'); }
+            add(xc - 1, top - 2, '#F4F1EA'); add(xc, top - 2, '#F4F1EA');
+          } else if (site.hat === 'top') {
+            for (let x = xc - 4; x <= xc + 3; x += 1) add(x, top, COAL);
+            for (let y = top - 4; y <= top - 1; y += 1) for (let x = xc - 2; x <= xc + 1; x += 1) add(x, y, y === top - 1 ? site.hatColor : COAL);
+          } else {
+            for (let x = xc - 3; x <= xc + 2; x += 1) { add(x, top, '#5E8196'); add(x, top - 1, '#7FA3B8'); }
+            for (let x = xc - 2; x <= xc + 1; x += 1) { add(x, top - 2, '#7FA3B8'); add(x, top - 3, '#5E8196'); }
+          }
+        },
+      ];
+      pieces.slice(0, site.pieces).forEach((p) => p());
+      return out;
+    }
+    function render(out) {
+      out.set(bg);
+      if (doorOpen > 0) for (let y = GY - 10; y < GY; y += 1) for (let x = 13; x <= 18; x += 1) put(out, x, y, C.lit2);
+      for (let x = 0; x < W; x += 1) {
+        const d = depth[x];
+        const top = GY - Math.round(d);
+        const wall = depth[x - 1] !== undefined && (depth[x - 1] < d - 1.2 || (depth[x + 1] !== undefined && depth[x + 1] < d - 1.2));
+        for (let y = top; y < GY; y += 1) put(out, x, y, y === GY - 1 ? C.snow3 : y - top < 2 && !wall ? C.snow : C.snow2);
+      }
+      // The flag marks where the next snowman goes.
+      if (cur && !cur.balls.length && phase === 'play') {
+        const sx = Math.round(cur.x);
+        const sy = Math.round(surface(cur.x));
+        for (let y = sy - 9; y < sy; y += 1) put(out, sx, y, C.stake);
+        const wave = Math.floor(elapsed * 3) % 2;
+        for (let y = 0; y < 3; y += 1) for (let x = 1; x <= 4 - (y === 1 ? 0 : 1) + wave * (y === 1 ? 1 : 0); x += 1) put(out, sx + x, sy - 9 + y, C.flag);
+      }
+      if (ball) drawBall(out, ball, true);
+      for (const site of sites) {
+        for (const b of site.balls) drawBall(out, b, false);
+        for (const [x, y, c] of decoration(site)) put(out, x, y, c);
+      }
+      if (lifting) drawBall(out, lifting.ball, false);
+      {
+        const up = dog.hop > 0 ? 5 * Math.sin(Math.PI * (1 - dog.hop / 0.4)) : 0;
+        const feet = feetAt(dog.x) - Math.round(up);
+        drawSprite(out, DOG[dog.pose] || DOG.stand, dog.x, feet, dog.dir, 8);
+        if (up < 1 && dog.pose !== 'lie') sinkFeet(out, dog.x, feet + 1);
+      }
+      if (!lele.inside) drawPerson(out, lele, LELE, lele.carry);
+      drawPerson(out, kid, KID, false);
+      for (const f of flakes) {
+        const x = Math.floor(f.x);
+        const y = Math.floor(f.y);
+        mix(out, x, y, C.flake, 0.9);
+        if (f.big) { mix(out, x + 1, y, C.flake, 0.5); mix(out, x, y + 1, C.flake, 0.5); }
+      }
+      for (const f of golds) {
+        const x = Math.round(f.x);
+        const y = Math.round(f.y);
+        const tw = Math.floor(elapsed * 6) % 2;
+        for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) put(out, x + dx, y + dy, dx || dy ? C.gold2 : C.gold);
+        if (tw) for (const [dx, dy] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) mix(out, x + dx, y + dy, C.gold, 0.7);
+      }
+      for (const b of bits) {
+        const a = Math.min(1, b.life / 0.3);
+        if (b.kind === 'chunk') put(out, Math.floor(b.x), Math.floor(b.y), b.color);
+        else if (b.kind === 'spark') {
+          for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) mix(out, Math.round(b.x) + dx, Math.round(b.y) + dy, b.color, a * (dx || dy ? 0.6 : 1));
+        } else if (SIGNS[b.kind]) {
+          const { color, rows } = SIGNS[b.kind];
+          rows.forEach((row, y) => [...row].forEach((c, x) => { if (c !== '.') mix(out, Math.round(b.x) + x, Math.round(b.y) + y, color, a); }));
+        }
+      }
+    }
+
+    // ---- Input ----
+    function tap(x, y, allowBall) {
+      const feet = feetAt(dog.x);
+      if (Math.abs(x - dog.x) <= 8 && y >= feet - 12 && y <= feet + 4) {
+        dog.hop = 0.4;
+        bits.push({ kind: 'heart', x: dog.x - 2, y: feet - 16, life: 1.4 });
+        sound('bark');
+        if (dog.act === 'block') {
+          score += 10;
+          pop('+10 谢谢饼干', dog.x, feet - 12, 'good');
+          blockWait = 14 + random() * 8;
+          dogTo(dog.x + (ball && ball.x > dog.x ? -30 : 30));
+        }
+        return 'dog';
+      }
+      if (ball && phase === 'play' && allowBall !== false && Math.hypot(x - ball.x, y - ball.y) <= ball.r + 4) {
+        crack('拍碎重来');
+        return 'ball';
+      }
+      return null;
+    }
+
+    return {
+      W, H, GY,
+      start, step, render, tap,
+      setTarget(x) { target = x === null ? null : Math.max(0, Math.min(W, x)); },
+      drain() { const e = events; events = []; return e; },
+      state() {
+        const st = stage();
+        return { phase, auto, time, score, built, combo, stage: st, area: ball ? ball.area : 0, hasBall: Boolean(ball), sinceStart, heavy: heavy > 0, dogBlocking: dog.act === 'block' };
+      },
+      debug: { FIELD, SLOTS, kid, lele, dog, depth, get ball() { return ball; }, get cur() { return cur; }, get sites() { return sites; }, get golds() { return golds; }, get lifting() { return lifting; }, feetAt, surface },
+    };
+  }
+
+  root.SnowGame = { createGame, STAGES, ROUND, W, STEP, BREAK, FIELD };
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+
+<script>
+(function () {
+  'use strict';
+  const { createGame, STEP, BREAK } = window.SnowGame;
+  const $ = (id) => document.getElementById(id);
+  const stageEl = $('stage');
+  const canvas = $('view');
+  const ctx = canvas.getContext('2d');
+  const BEST_KEY = 'snowyard-best';
+  const MUTE_KEY = 'snowyard-mute';
+  const readBest = () => { try { return Number(localStorage.getItem(BEST_KEY)) || 0; } catch (e) { return 0; } };
+  const writeBest = (v) => { try { localStorage.setItem(BEST_KEY, String(v)); } catch (e) { /* private mode */ } };
+  let muted = false;
+  try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { /* ignore */ }
+
+  let game = null;
+  let autoMode = false;
+  let image = null;
+  // World size in pixels for the space the canvas has: 160 wide in portrait, 128 high and wider in landscape.
+  function worldSize() {
+    const r = canvas.getBoundingClientRect();
+    const w = r.width || window.innerWidth || 390;
+    const h = r.height || window.innerHeight || 780;
+    if (h >= w) return { W: 160, H: Math.max(200, Math.min(360, Math.round(160 * h / w))) };
+    return { W: Math.max(160, Math.min(300, Math.round(128 * w / h))), H: 128 };
+  }
+  const fits = () => { const z = worldSize(); return Math.abs(z.W - game.W) <= 4 && Math.abs(z.H - game.H) <= 4; };
+  function build() {
+    game = createGame(worldSize());
+    canvas.width = game.W;
+    canvas.height = game.H;
+    image = ctx.createImageData(game.W, game.H);
+    // Beside the canvas (a side notch, a little letterboxing) the page keeps showing sky over ground.
+    const ground = (game.GY / game.H * 100).toFixed(1);
+    stageEl.style.background = 'linear-gradient(180deg, #C3D9EE 0%, #EEF4FA ' + ground + '%, #FFFFFF ' + ground + '%, #8E7B6B calc(' + ground + '% + 6px), #8E7B6B 100%)';
+  }
+  build();
+  // A rotation rebuilds the yard between rounds. The watch mode simply starts again in the new shape;
+  // a running round keeps its yard until it ends.
+  let resizeTimer = 0;
+  function onResize() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (fits()) return;
+      const s = game.state();
+      if (s.phase !== 'play') build();
+      else if (autoMode) {
+        build();
+        shown = {};
+        game.start({ auto: true });
+      }
+    }, 150);
+  }
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onResize);
+
+  // ---- Fullscreen: one button enters fullscreen and, where allowed, turns the screen to landscape ----
+  const docEl = document.documentElement;
+  const requestFull = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+  const exitFull = document.exitFullscreen || document.webkitExitFullscreen;
+  const isFull = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  const canFull = typeof requestFull === 'function' && document.fullscreenEnabled !== false;
+  function syncFull() {
+    const full = isFull();
+    $('fs').textContent = full ? '✕' : '⛶';
+    $('fs').setAttribute('aria-label', full ? '退出全屏' : '全屏');
+    $('fsTitle').textContent = full ? '退出全屏' : '⛶ 全屏横屏';
+  }
+  async function toggleFull() {
+    try {
+      if (isFull()) {
+        if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+        await exitFull.call(document);
+      } else {
+        await requestFull.call(docEl);
+        if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape').catch(() => {});
+      }
+    } catch (err) { /* the browser said no; the page keeps working as it is */ }
+    syncFull();
+    onResize();
+  }
+  if (canFull) {
+    $('fs').hidden = false;
+    $('fsTitle').hidden = false;
+    $('fs').addEventListener('pointerdown', (e) => e.stopPropagation());
+    $('fs').addEventListener('click', toggleFull);
+    $('fsTitle').addEventListener('click', toggleFull);
+    document.addEventListener('fullscreenchange', syncFull);
+    document.addEventListener('webkitfullscreenchange', syncFull);
+  }
+
+  // ---- Sound: tiny synthesized blips, started by the first tap ----
+  let audio = null;
+  function tone(freq, dur, type, vol, slide, delay) {
+    if (muted || !audio) return;
+    const t0 = audio.currentTime + (delay || 0);
+    const o = audio.createOscillator();
+    const g = audio.createGain();
+    o.type = type || 'triangle';
+    o.frequency.setValueAtTime(freq, t0);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t0 + dur);
+    g.gain.setValueAtTime(vol || 0.12, t0);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(audio.destination);
+    o.start(t0);
+    o.stop(t0 + dur + 0.02);
+  }
+  function noise(dur, vol) {
+    if (muted || !audio) return;
+    const len = Math.floor(audio.sampleRate * dur);
+    const buf = audio.createBuffer(1, len, audio.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i += 1) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    const s = audio.createBufferSource();
+    const g = audio.createGain();
+    g.gain.value = vol;
+    s.buffer = buf;
+    s.connect(g).connect(audio.destination);
+    s.start();
+  }
+  const SOUNDS = {
+    start: () => { tone(523, 0.12); tone(659, 0.12, 'triangle', 0.12, 0, 0.1); tone(784, 0.2, 'triangle', 0.12, 0, 0.2); },
+    stack: () => { tone(392, 0.1, 'square', 0.06); tone(587, 0.14, 'square', 0.06, 0, 0.08); },
+    perfect: () => { tone(659, 0.1, 'square', 0.07); tone(880, 0.1, 'square', 0.07, 0, 0.08); tone(1175, 0.18, 'square', 0.07, 0, 0.16); },
+    crack: () => noise(0.25, 0.25),
+    gold: () => { [988, 1319, 1568, 1976].forEach((f, i) => tone(f, 0.12, 'sine', 0.1, 0, i * 0.05)); },
+    dress: () => tone(1046 + Math.random() * 200, 0.06, 'sine', 0.06),
+    done: () => { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, 'triangle', 0.12, 0, i * 0.09)); },
+    bark: () => { tone(620, 0.07, 'square', 0.08, 380); tone(600, 0.07, 'square', 0.07, 360, 0.11); },
+    tick: () => tone(1320, 0.05, 'square', 0.05),
+    wind: () => noise(0.6, 0.08),
+  };
+  function ensureAudio() {
+    if (audio) { if (audio.state === 'suspended') audio.resume(); return; }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audio = new AC();
+  }
+  $('mute').textContent = muted ? '🔇' : '🔊';
+  $('mute').addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    muted = !muted;
+    $('mute').textContent = muted ? '🔇' : '🔊';
+    try { localStorage.setItem(MUTE_KEY, muted ? '1' : '0'); } catch (err) { /* ignore */ }
+  });
+
+  // ---- Input ----
+  function toLogical(e) {
+    const r = canvas.getBoundingClientRect();
+    const scale = Math.min(r.width / game.W, r.height / game.H);
+    const ox = (r.width - game.W * scale) / 2;
+    const oy = (r.height - game.H * scale) / 2;
+    return [(e.clientX - r.left - ox) / scale, (e.clientY - r.top - oy) / scale];
+  }
+  let dragging = false;
+  canvas.addEventListener('pointerdown', (e) => {
+    ensureAudio();
+    if (game.state().phase !== 'play') return;
+    const [x, y] = toLogical(e);
+    // While they build by themselves, taps can still pet Biscuit.
+    if (autoMode) {
+      game.tap(x, y, false);
+      return;
+    }
+    if (game.tap(x, y)) return;
+    dragging = true;
+    canvas.setPointerCapture?.(e.pointerId);
+    game.setTarget(x);
+    hideHint();
+  });
+  canvas.addEventListener('pointermove', (e) => { if (dragging) game.setTarget(toLogical(e)[0]); });
+  const stopDrag = () => { dragging = false; };
+  canvas.addEventListener('pointerup', stopDrag);
+  canvas.addEventListener('pointercancel', stopDrag);
+  const keys = new Set();
+  window.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { keys.add(e.key); e.preventDefault(); hideHint(); } });
+  window.addEventListener('keyup', (e) => keys.delete(e.key));
+
+  // ---- HUD and pops ----
+  const pops = $('pops');
+  function addPop(text, x, y, tone) {
+    const r = canvas.getBoundingClientRect();
+    const s = stageEl.getBoundingClientRect();
+    const scale = Math.min(r.width / game.W, r.height / game.H);
+    const ox = r.left - s.left + (r.width - game.W * scale) / 2;
+    const oy = r.top - s.top + (r.height - game.H * scale) / 2;
+    const el = document.createElement('div');
+    el.className = 'pop ' + tone;
+    el.textContent = text;
+    const px = Math.max(50, Math.min(s.width - 50, ox + x * scale));
+    el.style.left = px + 'px';
+    const hudBox = $('hud').classList.contains('on') ? $('hud').getBoundingClientRect() : null;
+    el.style.top = Math.max(hudBox ? hudBox.bottom - s.top + 26 : 40, oy + y * scale) + 'px';
+    pops.appendChild(el);
+    setTimeout(() => el.remove(), 1400);
+  }
+  let hintTimer = 0;
+  function showHint() { $('hint').classList.add('on'); clearTimeout(hintTimer); hintTimer = setTimeout(hideHint, 7000); }
+  function hideHint() { $('hint').classList.remove('on'); }
+  let shown = {};
+  function hud() {
+    const s = game.state();
+    const t = Math.ceil(s.time);
+    if (s.auto) {
+      if (shown.t !== 'auto') { $('time').textContent = '🤖 自动演示'; $('time').classList.remove('low'); shown.t = 'auto'; }
+    } else if (shown.t !== t) { $('time').textContent = '⏱ ' + t; $('time').classList.toggle('low', t <= 10); shown.t = t; }
+    if (shown.score !== s.score) { $('score').textContent = '★ ' + s.score; shown.score = s.score; }
+    if (shown.built !== s.built) { $('count').textContent = '☃ ' + s.built; shown.built = s.built; }
+    const st = s.stage;
+    const top = st.max * BREAK;
+    if (shown.stage !== st.key) {
+      $('stageName').textContent = '正在滚：' + st.name;
+      $('zone').style.left = (st.min / top * 100) + '%';
+      $('zone').style.width = ((st.max - st.min) / top * 100) + '%';
+      $('over').style.left = (st.max / top * 100) + '%';
+      shown.stage = st.key;
+    }
+    const k = Math.min(1, s.area / top);
+    $('fill').style.width = (k * 100) + '%';
+    $('marker').style.left = (k * 100) + '%';
+    const tip = !s.hasBall ? '准备中…' : s.area > st.max ? '太大了！点雪球拍碎' : s.area >= st.min ? (st.key === 'base' ? '刚好！推到小旗' : '刚好！推到雪人旁') : '继续滚';
+    if (shown.tip !== tip) { $('gaugeTip').textContent = tip; shown.tip = tip; }
+  }
+  function handle(events) {
+    for (const e of events) {
+      if (e.type === 'pop') addPop(e.text, e.x, e.y, e.tone);
+      else if (e.type === 'sound' && SOUNDS[e.name]) SOUNDS[e.name]();
+      else if (e.type === 'buzz' && !autoMode && navigator.vibrate) navigator.vibrate(30);
+      else if (e.type === 'over') finish(e);
+    }
+  }
+
+  // ---- Screens ----
+  function refreshBest() { const b = readBest(); $('bestTitle').textContent = b ? '最高分 ' + b : ''; }
+  refreshBest();
+  function begin(auto) {
+    autoMode = Boolean(auto);
+    ensureAudio();
+    if (!fits()) build();
+    $('title').hidden = true;
+    $('end').hidden = true;
+    $('hud').classList.add('on');
+    $('autoBar').hidden = !autoMode;
+    shown = {};
+    game.start({ auto: autoMode });
+    if (autoMode) hideHint();
+    else showHint();
+  }
+  function finish(e) {
+    const best = readBest();
+    const record = e.score > best;
+    if (record) writeBest(e.score);
+    $('endScore').textContent = e.score;
+    $('endCount').textContent = e.built;
+    $('endBest').textContent = Math.max(best, e.score);
+    $('endRecord').hidden = !record;
+    $('autoBar').hidden = true;
+    setTimeout(() => { $('end').hidden = false; $('hud').classList.remove('on'); refreshBest(); }, 900);
+  }
+  $('startBtn').addEventListener('click', () => begin(false));
+  $('againBtn').addEventListener('click', () => begin(false));
+  $('watchBtn').addEventListener('click', () => begin(true));
+  $('watchBtn2').addEventListener('click', () => begin(true));
+  $('playNow').addEventListener('click', () => begin(false));
+
+  // ---- Loop: fixed steps; a hidden page simply pauses ----
+  let last = performance.now();
+  let debt = 0;
+  function frame(now) {
+    debt = Math.min(debt + (now - last) / 1000, 0.1);
+    last = now;
+    if (keys.size && !autoMode) {
+      const b = game.debug.ball;
+      if (b) game.setTarget(b.x + (keys.has('ArrowLeft') ? -20 : 20));
+    }
+    while (debt >= STEP) { game.step(); debt -= STEP; }
+    game.render(image.data);
+    ctx.putImageData(image, 0, 0);
+    handle(game.drain());
+    if (game.state().phase === 'play') hud();
+    requestAnimationFrame(frame);
+  }
+  document.addEventListener('visibilitychange', () => { last = performance.now(); debt = 0; });
+  requestAnimationFrame(frame);
+  // index.html?auto opens straight into the watch mode, for a screen or a shared link.
+  if (/[?&]auto\b/.test(location.search)) begin(true);
+})();
+</script>
+</body>
+</html>
