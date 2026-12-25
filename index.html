@@ -96,12 +96,70 @@
   .stat span { display: block; font-size: 22px; font-weight: 900; color: #2D6A9A; }
   .record { color: #C2413A; font-weight: 800; margin-top: 6px; }
   .small { font-size: 12px; color: #6B7D90; margin-top: 14px; }
+  .tool.off { opacity: .45; }
+  .minis { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+  .minis .link { margin-top: 10px; }
+  .link.light { color: #fff; margin-top: 4px; font-size: 13px; }
+  .gift { margin: 10px auto 4px; max-width: 320px; padding: 12px 16px; border-radius: 16px; background: linear-gradient(180deg, #E5675B, #C9483D);
+    color: #fff; box-shadow: 0 6px 18px rgba(160,60,50,.3); text-align: center; }
+  .gift[hidden], .giftMan[hidden] { display: none; }
+  .giftTo { font-size: 20px; font-weight: 900; }
+  .giftMsg { font-size: 15px; margin-top: 4px; line-height: 1.5; }
+  .giftFrom { font-size: 13px; margin-top: 4px; opacity: .92; text-align: right; }
+  .giftMan { display: flex; align-items: center; gap: 10px; justify-content: center; margin-top: 8px; font-size: 13px; text-align: left; }
+  .giftMan canvas { width: 54px; height: 69px; image-rendering: pixelated; border-radius: 8px; flex: none; }
+  #ribbon { position: absolute; left: 50%; top: 118px; transform: translateX(-50%); max-width: 86%; padding: 7px 16px; border-radius: 10px; background: #C9483D; color: #fff;
+    font-weight: 800; font-size: 14px; line-height: 1.4; box-shadow: 0 3px 0 #9E342B; pointer-events: none; text-align: center; animation: ribbon .5s ease-out; }
+  #ribbon[hidden] { display: none; }
+  @keyframes ribbon { from { opacity: 0; margin-top: -8px; } }
+  #labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+  .label { position: absolute; transform: translate(-50%, -100%); padding: 1px 7px; border-radius: 8px; background: rgba(255,255,255,.9); color: #2B3A55;
+    font-size: 11px; font-weight: 800; white-space: nowrap; box-shadow: 0 1px 3px rgba(40,60,90,.25); }
+  .screen.scroll { justify-content: flex-start; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-top: max(24px, env(safe-area-inset-top)); padding-bottom: 28px; }
+  h2 { margin: 6px 0 12px; font-size: 24px; color: #2D4D78; }
+  .makerBox { display: flex; gap: 14px; align-items: flex-start; justify-content: center; flex-wrap: wrap; }
+  #manView { width: 108px; height: 138px; image-rendering: pixelated; border-radius: 14px; box-shadow: 0 4px 14px rgba(40,60,90,.18); flex: none; }
+  .makerSide { max-width: 340px; text-align: left; }
+  .field { display: block; font-size: 13px; font-weight: 700; color: #4D6175; margin-bottom: 8px; text-align: left; }
+  .field input { display: block; width: 100%; margin-top: 4px; padding: 9px 12px; border: 1px solid #C9D6E2; border-radius: 10px; font: inherit; font-size: 16px; background: #fff; color: #23324A; }
+  .optRow { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 6px 0; }
+  .optName { width: 60px; font-size: 13px; font-weight: 700; color: #4D6175; }
+  .opt { border: 1px solid #C9D6E2; background: #fff; color: #23324A; border-radius: 999px; padding: 5px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+  .opt[aria-pressed="true"] { background: #2D6A9A; border-color: #2D6A9A; color: #fff; }
+  .opt.swatch { width: 28px; height: 28px; padding: 0; font-size: 10px; border: 2px solid #fff; box-shadow: 0 0 0 1px #C9D6E2; }
+  .opt.swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px #2D6A9A; }
+  .row2 { flex-direction: row; gap: 12px; justify-content: center; flex-wrap: wrap; }
+  .row2 .btn { margin-top: 16px; }
+  .note { min-height: 20px; margin-top: 10px; font-size: 13px; color: #2E8B57; font-weight: 700; max-width: 340px; }
+  .galleryTitle { margin-top: 10px; font-weight: 800; color: #2D4D78; }
+  .galleryTitle span { font-weight: 600; color: #6B7D90; font-size: 13px; }
+  #gallery { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 10px 0; max-width: 380px; }
+  .thumb { position: relative; width: 64px; padding: 4px; border-radius: 12px; background: rgba(255,255,255,.92); box-shadow: 0 2px 6px rgba(40,60,90,.15); cursor: pointer; font-size: 11px; }
+  .thumb.on { outline: 3px solid #2D6A9A; }
+  .thumb canvas { display: block; width: 54px; height: 69px; margin: 0 auto; image-rendering: pixelated; border-radius: 6px; }
+  .thumb span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+  .del { position: absolute; top: -7px; right: -7px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: #C9483D; color: #fff; font-size: 14px; line-height: 22px; padding: 0; cursor: pointer; }
+  .form { width: 100%; max-width: 340px; }
+  .check { display: flex; align-items: center; gap: 6px; font-size: 14px; text-align: left; }
+  .linkBox { display: flex; gap: 8px; width: 100%; max-width: 360px; margin-top: 12px; }
+  .linkBox[hidden] { display: none; }
+  .linkBox input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid #C9D6E2; font: inherit; font-size: 13px; }
+  .linkBox .btn { margin: 0; padding: 10px 16px; font-size: 14px; }
+  #cardImg { max-width: 100%; max-height: 64vh; border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+  a.btn { text-decoration: none; display: inline-block; }
+  @media (orientation: landscape) and (max-height: 560px) {
+    #ribbon { top: 54px; }
+    .gift { margin-top: 6px; padding: 8px 12px; }
+    #cardImg { max-height: 58vh; }
+  }
 </style>
 </head>
 <body>
 <div id="stage">
   <canvas id="view" aria-label="雪地小院"></canvas>
+  <div id="labels"></div>
   <div id="pops"></div>
+  <div id="ribbon" hidden></div>
   <div id="hud">
     <div class="row">
       <div class="chip time" id="time">⏱ 90</div>
@@ -109,6 +167,7 @@
       <div class="chip" id="count">☃ 0</div>
       <span class="tools">
         <button class="chip tool" id="fs" aria-label="全屏" hidden>⛶</button>
+        <button class="chip tool" id="music" aria-label="背景音乐">🎵</button>
         <button class="chip tool" id="mute" aria-label="声音">🔊</button>
       </span>
     </div>
@@ -124,8 +183,17 @@
     <div class="head">
       <h1>初雪小院</h1>
       <div class="sub">和豆豆、乐乐、小狗饼干一起堆雪人</div>
+      <div class="gift" id="gift" hidden>
+        <div class="giftTo" id="giftTo"></div>
+        <div class="giftMsg" id="giftMsg"></div>
+        <div class="giftFrom" id="giftFrom"></div>
+        <div class="giftMan" id="giftManBox" hidden>
+          <canvas id="giftMan" width="36" height="46"></canvas>
+          <div><div id="giftManName"></div><button class="link light" id="keepGift">收下这个雪人</button></div>
+        </div>
+      </div>
     </div>
-    <div class="card">
+    <div class="card" id="rules">
       <ol>
         <li>在雪地上<b>拖动或点按</b>，豆豆会推着雪球往那边滚，雪球边滚边变大。</li>
         <li>雪球大小进入<b>绿色区域</b>，推到<b>小旗</b>处放下底座；再滚<b>身体</b>和<b>脑袋</b>，推到雪人旁会自动摞上，乐乐会来装扮。</li>
@@ -135,7 +203,15 @@
     <div class="actions">
       <button class="btn" id="startBtn">开始堆雪人</button>
       <button class="btn ghost" id="watchBtn">看他们自己堆</button>
-      <button class="link" id="fsTitle" hidden>⛶ 全屏横屏</button>
+      <div class="minis">
+        <button class="link" id="makerBtn">☃ 捏一个雪人</button>
+        <button class="link" id="giftBtn">🎁 做祝福卡</button>
+      </div>
+      <div class="minis">
+        <button class="link" id="howBtn" hidden>怎么玩</button>
+        <button class="link" id="musicTitle">🎵 音乐：开</button>
+        <button class="link" id="fsTitle" hidden>⛶ 全屏横屏</button>
+      </div>
       <div class="best" id="bestTitle"></div>
     </div>
   </div>
@@ -148,11 +224,61 @@
       <div class="stat">最高分<span id="endBest">0</span></div>
     </div>
     <div class="record" id="endRecord" hidden>新纪录！</div>
+    <div class="sub" id="endGift" hidden></div>
     <div class="actions">
       <button class="btn" id="againBtn">再玩一次</button>
-      <button class="btn ghost" id="watchBtn2">看他们自己堆</button>
+      <button class="btn ghost" id="cardBtn">生成成绩卡</button>
     </div>
-    <div class="small">截图分享给朋友，看看谁堆得多</div>
+    <div class="minis">
+      <button class="link" id="watchBtn2">看他们自己堆</button>
+      <button class="link" id="homeBtn">回到首页</button>
+    </div>
+  </div>
+
+  <div class="screen scroll" id="maker" hidden>
+    <h2>捏一个雪人</h2>
+    <div class="makerBox">
+      <canvas id="manView" width="36" height="46"></canvas>
+      <div class="makerSide">
+        <label class="field">名字<input id="manName" maxlength="8" placeholder="给它起个名字" autocomplete="off"></label>
+        <div id="makerOpts"></div>
+      </div>
+    </div>
+    <div class="actions row2">
+      <button class="btn" id="saveMan">放进小院</button>
+      <button class="btn ghost" id="shareMan">送给朋友</button>
+    </div>
+    <div class="note" id="makerNote"></div>
+    <div class="galleryTitle">我的雪人 <span id="galleryCount"></span></div>
+    <div id="gallery"></div>
+    <div class="minis">
+      <button class="link" id="newMan">＋ 再捏一个</button>
+      <button class="link" id="makerBack">← 返回</button>
+    </div>
+  </div>
+
+  <div class="screen scroll" id="giftMaker" hidden>
+    <h2>做一张祝福卡</h2>
+    <div class="card form">
+      <label class="field">送给<input id="gTo" maxlength="12" placeholder="朋友的名字" autocomplete="off"></label>
+      <label class="field">署名<input id="gFrom" maxlength="12" placeholder="你的名字" autocomplete="off"></label>
+      <label class="field">祝福语<input id="gMsg" maxlength="40" autocomplete="off"></label>
+      <label class="check"><input type="checkbox" id="gWithMan"> 附上我捏的雪人<span id="gManName"></span></label>
+    </div>
+    <div class="actions"><button class="btn" id="gMake">生成链接</button></div>
+    <div class="linkBox" id="gOut" hidden><input id="gLink" readonly><button class="btn ghost" id="gCopy">复制</button></div>
+    <div class="note" id="gNote"></div>
+    <button class="link" id="gBack">← 返回</button>
+  </div>
+
+  <div class="screen scroll" id="cardView" hidden>
+    <img id="cardImg" alt="初雪小院成绩卡">
+    <div class="note" style="color:#4D6175">长按图片保存，或点下面的按钮</div>
+    <div class="actions row2">
+      <a class="btn" id="cardSave" download="初雪小院成绩卡.png" href="#">保存图片</a>
+      <button class="btn ghost" id="cardShare" hidden>分享</button>
+    </div>
+    <button class="link" id="cardClose">← 返回</button>
   </div>
 </div>
 
@@ -263,6 +389,142 @@
     }
   }
 
+  // ---- Snowman designs: what Lele dresses a snowman in, chosen at random or by the player ----
+  const PALETTE = ['#D9443A', '#2E6FB0', '#7A5BC4', '#E0A21C', '#3E9B57', '#E46A8C'];
+  const DESIGN = {
+    PALETTE,
+    hat: ['beanie', 'top', 'bucket', 'none'],
+    nose: ['carrot', 'berry', 'none'],
+    face: ['smile', 'grin', 'wow', 'sleepy'],
+    arms: ['wave', 'up', 'down', 'none'],
+  };
+  const cleanName = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, max);
+  // Seven digits: hat, hat colour, scarf (6 = none), nose, face, arms, buttons.
+  function encodeDesign(d) {
+    const at = (list, v) => Math.max(0, list.indexOf(v));
+    const scarf = d.scarf === 'none' ? 6 : at(PALETTE, d.scarf);
+    return [at(DESIGN.hat, d.hat), at(PALETTE, d.hatColor), scarf, at(DESIGN.nose, d.nose), at(DESIGN.face, d.face), at(DESIGN.arms, d.arms), d.buttons === false ? 0 : 1].join('');
+  }
+  function decodeDesign(code, name) {
+    if (typeof code !== 'string' || !/^\d{7}$/.test(code)) return null;
+    const n = [...code].map(Number);
+    if (n[0] >= 4 || n[1] >= 6 || n[2] >= 7 || n[3] >= 3 || n[4] >= 4 || n[5] >= 4 || n[6] >= 2) return null;
+    return {
+      hat: DESIGN.hat[n[0]], hatColor: PALETTE[n[1]], scarf: n[2] === 6 ? 'none' : PALETTE[n[2]],
+      nose: DESIGN.nose[n[3]], face: DESIGN.face[n[4]], arms: DESIGN.arms[n[5]], buttons: n[6] === 1, name: cleanName(name, 8),
+    };
+  }
+  const darker = (c, k) => '#' + hex(c).map((v) => Math.round(v * k).toString(16).padStart(2, '0')).join('');
+  // Face, nose, mouth, buttons, arms, scarf and hat, added one piece at a time.
+  function decorPixels(site) {
+    const out = [];
+    if (site.balls.length < 3 || site.pieces === 0) return out;
+    const [, mid, head] = site.balls;
+    const xc = Math.round(site.x);
+    const hy = Math.round(head.y);
+    const my = Math.round(mid.y);
+    const add = (x, y, color) => out.push([x, y, hex(color)]);
+    const face = site.face || 'smile';
+    const pieces = [
+      () => {
+        if (face === 'sleepy') { add(xc - 3, hy - 1, COAL); add(xc - 2, hy - 1, COAL); add(xc + 1, hy - 1, COAL); add(xc + 2, hy - 1, COAL); return; }
+        add(xc - 2, hy - 1, COAL); add(xc + 1, hy - 1, COAL);
+        if (face === 'wow') { add(xc - 2, hy - 2, COAL); add(xc + 1, hy - 2, COAL); }
+      },
+      () => {
+        if (site.nose === 'none') return;
+        if (site.nose === 'berry') { add(xc - 1, hy, '#C2413A'); add(xc, hy, '#E5566B'); return; }
+        add(xc - 1, hy, '#F08A2C'); add(xc, hy, '#F08A2C'); add(xc + 1, hy, '#F08A2C'); add(xc + 2, hy, '#D2691E');
+      },
+      () => {
+        if (face === 'grin') { add(xc - 2, hy + 1, COAL); for (let x = xc - 1; x <= xc + 1; x += 1) add(x, hy + 2, COAL); add(xc + 2, hy + 1, COAL); }
+        else if (face === 'wow') { add(xc - 1, hy + 2, COAL); add(xc, hy + 2, COAL); }
+        else if (face === 'sleepy') add(xc, hy + 2, COAL);
+        else { add(xc - 2, hy + 1, COAL); add(xc - 1, hy + 2, COAL); add(xc, hy + 2, COAL); add(xc + 1, hy + 1, COAL); }
+      },
+      () => { if (site.buttons !== false) for (const y of [my - 2, my + 1]) { add(xc - 1, y, COAL); add(xc, y, COAL); } },
+      () => {
+        if (site.arms === 'none') return;
+        const left = Math.floor(site.x - mid.r) - 1;
+        const right = Math.ceil(site.x + mid.r);
+        const up = [[0, 0], [-1, -1], [-2, -2], [-3, -2]];
+        const down = [[0, 0], [-1, 1], [-2, 1], [-3, 2]];
+        const wave = [[0, 0], [-1, -1], [-1, -2], [-2, -3]];
+        (site.arms === 'down' ? down : up).forEach(([dx, dy]) => add(left + dx, my - 1 + dy, '#7A5240'));
+        (site.arms === 'up' ? up : site.arms === 'down' ? down : wave).forEach(([dx, dy]) => add(right - dx, my - 1 + dy, '#7A5240'));
+      },
+      () => {
+        if (site.scarf === 'none') return;
+        const ny = Math.round(head.y + head.r) - 1;
+        for (let x = xc - 3; x <= xc + 2; x += 1) add(x, ny, site.scarf);
+        add(xc + 2, ny + 1, site.scarf); add(xc + 2, ny + 2, site.scarf); add(xc + 3, ny + 2, site.scarf);
+      },
+      () => {
+        const top = Math.round(head.y - head.r);
+        const c = site.hatColor || '#D9443A';
+        if (site.hat === 'beanie') {
+          for (let x = xc - 2; x <= xc + 1; x += 1) add(x, top - 1, c);
+          for (let x = xc - 3; x <= xc + 2; x += 1) { add(x, top, c); add(x, top + 1, '#F4F1EA'); }
+          add(xc - 1, top - 2, '#F4F1EA'); add(xc, top - 2, '#F4F1EA');
+        } else if (site.hat === 'top') {
+          for (let x = xc - 4; x <= xc + 3; x += 1) add(x, top, COAL);
+          for (let y = top - 4; y <= top - 1; y += 1) for (let x = xc - 2; x <= xc + 1; x += 1) add(x, y, y === top - 1 ? c : COAL);
+        } else if (site.hat === 'bucket') {
+          for (let x = xc - 3; x <= xc + 2; x += 1) { add(x, top, darker(c, 0.72)); add(x, top - 1, c); }
+          for (let x = xc - 2; x <= xc + 1; x += 1) { add(x, top - 2, c); add(x, top - 3, darker(c, 0.72)); }
+        }
+      },
+    ];
+    pieces.slice(0, site.pieces).forEach((p) => p());
+    return out;
+  }
+  // One finished snowman on a patch of snow, for the editor and the gallery.
+  function renderSnowman(design, w, h) {
+    const out = new Uint8ClampedArray(w * h * 4);
+    const put = (x, y, c) => {
+      if (x < 0 || y < 0 || x >= w || y >= h) return;
+      const o = (y * w + x) * 4;
+      out[o] = c[0]; out[o + 1] = c[1]; out[o + 2] = c[2]; out[o + 3] = 255;
+    };
+    const gy = h - 5;
+    for (let y = 0; y < h; y += 1) {
+      const k = Math.min(1, y / gy);
+      const c = y >= gy ? (y === gy ? C.snow : C.snow2) : C.sky0.map((v, i) => Math.round(v + (C.sky1[i] - v) * k));
+      for (let x = 0; x < w; x += 1) put(x, y, c);
+    }
+    const x = Math.floor(w / 2);
+    const balls = [];
+    [178, 98, 52].forEach((area, k) => {
+      const r = radius(area);
+      const y = k === 0 ? gy - r + 1.2 : balls[k - 1].y - balls[k - 1].r - r + 1.4;
+      balls.push({ x, y, r });
+    });
+    for (const b of balls) {
+      const within = (px, py) => (px + 0.5 - b.x) ** 2 + (py + 0.5 - b.y) ** 2 <= b.r * b.r;
+      forDisc(b.x, b.y, b.r, (px, py, dx, dy) => {
+        const edge = !within(px - 1, py) || !within(px + 1, py) || !within(px, py - 1) || !within(px, py + 1);
+        put(px, py, edge ? C.ballEdge : dx * 0.55 + dy * 0.75 > b.r * 0.42 ? C.ballShade : C.ball);
+      });
+    }
+    for (const [px, py, c] of decorPixels(Object.assign({}, design, { x, balls, pieces: 7 }))) put(px, py, c);
+    return out;
+  }
+  // The same yard at dusk and at night; everything else is tinted to match.
+  const DUSK = { sky0: '#5E6FAE', sky1: '#F7B98C', sun: '#FFE0A8', sun2: '#F59A73', far: '#A99CC2', farSnow: '#F2D7D2', pine: '#8E87B0', pine2: '#77729A', pineSnow: '#F0D5D3' };
+  const NIGHT = { sky0: '#0F1B36', sky1: '#2B416C', moon: '#F3E9C6', star: '#F4F7FF', star2: '#9FB2D6', far: '#253758', farSnow: '#51668F', pine: '#1D2E4D', pine2: '#172540', pineSnow: '#5D729B' };
+  const palette = (over) => Object.assign({}, C, Object.fromEntries(Object.entries(over).map(([k, v]) => [k, hex(v)])));
+  const PAL = [C, palette(DUSK), palette(NIGHT)];
+  const TINT_DUSK = hex('#E8946E');
+  const TINT_NIGHT = hex('#16264C');
+  const tintAmounts = (p) => [0.14 * (p <= 1 ? p : 2 - p), 0.42 * Math.max(0, p - 1)];
+  function tinted(c, p) {
+    const [ad, an] = tintAmounts(p);
+    return c.map((v, i) => {
+      const d = v + (TINT_DUSK[i] - v) * ad;
+      return Math.round(d + (TINT_NIGHT[i] - d) * an);
+    });
+  }
+
   function createGame(options) {
     const H = options.H;
     // Portrait screens use the default width; landscape ones get a wider yard with more room for snowmen.
@@ -277,71 +539,99 @@
       return from[Math.floor(random() * from.length)];
     };
     const GY = H - Math.max(18, Math.min(40, Math.round(H * 0.15)));
-    const bg = new Uint8ClampedArray(W * H * 4);
     const depth = new Float32Array(W);
     const capAt = (x) => (x < 42 ? 4 : CAP);
     const inside = (x, y) => x >= 0 && x < W && y >= 0 && y < H;
 
-    // ---- Scenery ----
+    // ---- Scenery: one picture each for day, dusk and night, blended as evening comes ----
+    const mask = new Uint8Array(W * H); // 1 where the sky, the hills and the firs already carry the time of day
+    let pix = null;
+    let layer = 'scene';
     function paint(x, y, c) {
       if (!inside(x, y)) return;
-      const i = (y * W + x) * 4;
-      bg[i] = c[0]; bg[i + 1] = c[1]; bg[i + 2] = c[2]; bg[i + 3] = 255;
+      const i = y * W + x;
+      pix[i * 4] = c[0]; pix[i * 4 + 1] = c[1]; pix[i * 4 + 2] = c[2]; pix[i * 4 + 3] = 255;
+      mask[i] = layer === 'scene' ? 1 : 0;
     }
     function box(x, y, w, h, c) { for (let yy = y; yy < y + h; yy += 1) for (let xx = x; xx < x + w; xx += 1) paint(xx, yy, c); }
-    for (let y = 0; y < GY; y += 1) {
-      const k = Math.floor(y / GY * 8) / 7;
-      const c = C.sky0.map((v, i) => Math.round(v + (C.sky1[i] - v) * k));
-      for (let x = 0; x < W; x += 1) paint(x, y, c);
-    }
-    forDisc(W - 32, Math.round(GY * 0.17), 11, (x, y, dx, dy) => paint(x, y, dx * dx + dy * dy > 64 ? C.sun2 : C.sun));
     const hillTop = (x) => Math.round(GY - 30 + 6 * Math.sin(x * 0.035 + 1) + 3 * Math.sin(x * 0.11 + 2));
-    for (let x = 0; x < W; x += 1) {
-      const top = hillTop(x);
-      for (let y = top; y < GY; y += 1) paint(x, y, y < top + 2 ? C.farSnow : C.far);
-    }
-    function fir(cx, foot, tall, color) {
-      for (let i = 0; i < tall; i += 1) {
-        const half = Math.floor(i * 0.45);
-        const y = foot - tall + i;
-        box(cx - half, y, half * 2 + 1, 1, color);
-        if (i % 4 === 1 && half > 0) { paint(cx - half, y, C.pineSnow); paint(cx + half, y, C.pineSnow); }
+    function bake(P) {
+      pix = new Uint8ClampedArray(W * H * 4);
+      layer = 'scene';
+      for (let y = 0; y < GY; y += 1) {
+        const k = Math.floor(y / GY * 8) / 7;
+        const c = P.sky0.map((v, i) => Math.round(v + (P.sky1[i] - v) * k));
+        for (let x = 0; x < W; x += 1) paint(x, y, c);
       }
-      paint(cx, foot - tall, C.pineSnow);
+      const sx = W - 32;
+      const sy = Math.round(GY * 0.17);
+      if (P.moon) {
+        for (let k = 0; k < Math.round(W / 5); k += 1) paint((k * 53 + 17) % W, 2 + (k * 37) % Math.max(6, GY - 42), k % 4 ? P.star2 : P.star);
+        forDisc(sx, sy, 8.5, (x, y) => { if ((x + 0.5 - sx - 3.4) ** 2 + (y + 0.5 - sy + 2.4) ** 2 > 7.4 * 7.4) paint(x, y, P.moon); });
+      } else {
+        forDisc(sx, sy, 11, (x, y, dx, dy) => paint(x, y, dx * dx + dy * dy > 64 ? P.sun2 : P.sun));
+      }
+      for (let x = 0; x < W; x += 1) {
+        const top = hillTop(x);
+        for (let y = top; y < GY; y += 1) paint(x, y, y < top + 2 ? P.farSnow : P.far);
+      }
+      const fir = (cx, foot, tall, color) => {
+        for (let i = 0; i < tall; i += 1) {
+          const half = Math.floor(i * 0.45);
+          const y = foot - tall + i;
+          box(cx - half, y, half * 2 + 1, 1, color);
+          if (i % 4 === 1 && half > 0) { paint(cx - half, y, P.pineSnow); paint(cx + half, y, P.pineSnow); }
+        }
+        paint(cx, foot - tall, P.pineSnow);
+      };
+      for (let k = 0; k < Math.ceil(W / 12) + 1; k += 1) { const cx = 6 + k * 12 + (k % 3) * 2; fir(cx, hillTop(cx) + 4, 9 + (k * 5) % 5, P.pine); }
+      for (let k = 0; k * 17 + 52 <= W - 2; k += 1) { const cx = 52 + k * 17 + (k % 2) * 4; fir(cx, GY - 1, 14 + (k * 7) % 6, P.pine2); }
+      // Cottage.
+      layer = 'house';
+      box(8, GY - 15, 31, 15, C.wall);
+      for (let x = 14; x < 38; x += 6) box(x, GY - 14, 1, 14, C.wall2);
+      box(8, GY - 15, 1, 15, C.line);
+      box(38, GY - 15, 1, 15, C.line);
+      for (let i = 0; i <= 10; i += 1) {
+        const y = GY - 16 - i;
+        const x0 = 4 + 2 * i;
+        const x1 = 42 - 2 * i;
+        if (x1 < x0) break;
+        box(x0, y, x1 - x0 + 1, 1, i % 3 === 1 ? C.roof2 : C.roof);
+        paint(x0, y, C.line);
+        paint(x1, y, C.line);
+        paint(x0 + 1, y, C.snow);
+      }
+      box(22, GY - 27, 5, 2, C.snow);
+      box(30, GY - 32, 5, 10, C.brick);
+      box(30, GY - 32, 1, 10, C.line);
+      box(34, GY - 32, 1, 10, C.line);
+      box(29, GY - 33, 7, 1, C.line);
+      box(29, GY - 34, 7, 1, C.snow);
+      box(12, GY - 11, 8, 11, C.line);
+      box(13, GY - 10, 6, 10, C.door);
+      paint(17, GY - 5, C.lit2);
+      box(22, GY - 12, 14, 8, C.line);
+      box(23, GY - 11, 12, 6, C.lit);
+      box(23, GY - 7, 12, 2, C.lit2);
+      box(28, GY - 11, 2, 6, C.line);
+      box(23, GY - 9, 12, 1, C.line);
+      layer = 'ground';
+      for (let y = GY; y < H; y += 1) {
+        for (let x = 0; x < W; x += 1) paint(x, y, (x * 7 + y * 13) % 11 === 0 || (x * 3 + y * 5) % 17 === 0 ? C.earth2 : C.earth);
+      }
+      return pix;
     }
-    for (let k = 0; k < Math.ceil(W / 12) + 1; k += 1) { const cx = 6 + k * 12 + (k % 3) * 2; fir(cx, hillTop(cx) + 4, 9 + (k * 5) % 5, C.pine); }
-    for (let k = 0; k * 17 + 52 <= W - 2; k += 1) { const cx = 52 + k * 17 + (k % 2) * 4; fir(cx, GY - 1, 14 + (k * 7) % 6, C.pine2); }
-    // Cottage.
-    box(8, GY - 15, 31, 15, C.wall);
-    for (let x = 14; x < 38; x += 6) box(x, GY - 14, 1, 14, C.wall2);
-    box(8, GY - 15, 1, 15, C.line);
-    box(38, GY - 15, 1, 15, C.line);
-    for (let i = 0; i <= 10; i += 1) {
-      const y = GY - 16 - i;
-      const x0 = 4 + 2 * i;
-      const x1 = 42 - 2 * i;
-      if (x1 < x0) break;
-      box(x0, y, x1 - x0 + 1, 1, i % 3 === 1 ? C.roof2 : C.roof);
-      paint(x0, y, C.line);
-      paint(x1, y, C.line);
-      paint(x0 + 1, y, C.snow);
-    }
-    box(22, GY - 27, 5, 2, C.snow);
-    box(30, GY - 32, 5, 10, C.brick);
-    box(30, GY - 32, 1, 10, C.line);
-    box(34, GY - 32, 1, 10, C.line);
-    box(29, GY - 33, 7, 1, C.line);
-    box(29, GY - 34, 7, 1, C.snow);
-    box(12, GY - 11, 8, 11, C.line);
-    box(13, GY - 10, 6, 10, C.door);
-    paint(17, GY - 5, C.lit2);
-    box(22, GY - 12, 14, 8, C.line);
-    box(23, GY - 11, 12, 6, C.lit);
-    box(23, GY - 7, 12, 2, C.lit2);
-    box(28, GY - 11, 2, 6, C.line);
-    box(23, GY - 9, 12, 1, C.line);
-    for (let y = GY; y < H; y += 1) {
-      for (let x = 0; x < W; x += 1) paint(x, y, (x * 7 + y * 13) % 11 === 0 || (x * 3 + y * 5) % 17 === 0 ? C.earth2 : C.earth);
+    const BG = PAL.map(bake);
+    const base = new Uint8ClampedArray(W * H * 4);
+    let baseKey = -1;
+    // Warm light from the window, falling on the snow after dark.
+    const glow = [];
+    for (let y = Math.max(0, GY - 24); y < H; y += 1) {
+      for (let x = 10; x <= 48; x += 1) {
+        const d = Math.hypot(Math.max(22 - x, 0, x - 35), Math.max(GY - 12 - y, 0, y - (GY - 5)));
+        if (d > 0 && d <= 11) glow.push([y * W + x, 0.55 * (1 - d / 11) ** 1.5]);
+      }
     }
 
     // ---- State ----
@@ -369,6 +659,10 @@
     let auto = false; // watch mode: the autopilot plays and the clock stands still
     let pilotWait = 0;
     let pilotDir = 1;
+    let skyP = 0; // 0 day, 1 dusk, 2 night
+    let nightTold = false;
+    let designs = Array.isArray(options.designs) ? options.designs.slice(0, 20) : [];
+    let designAt = 0;
     const kid = { x: 72, dir: 1, pose: 'stand', stride: 0, hop: 0, lift: 0, turn: null, spawn: null };
     const lele = { x: DOOR, dir: 1, pose: 'stand', stride: 0, hop: 0, inside: true, carry: false, job: null };
     const dog = { x: 100, dir: 1, pose: 'stand', stride: 0, hop: 0, act: 'idle', t: 1, to: 100, then: null };
@@ -421,7 +715,13 @@
         x, balls: [], pieces: 0, done: false, order: 0,
         hat: pick(HATS, others.map((s) => s.hat)), hatColor: pick(HAT_COLORS, others.map((s) => s.hatColor)),
         scarf: pick(SCARF_COLORS, others.map((s) => s.scarf)), arms: pick(ARM_STYLES),
+        nose: 'carrot', face: pick(['smile', 'smile', 'grin', 'wow']), buttons: true, name: '', mine: false,
       };
+      // The player's own snowmen take turns, then the yard goes back to its own ideas.
+      if (designs.length) {
+        Object.assign(site, designs[designAt % designs.length], { x, balls: [], pieces: 0, done: false, order: 0, mine: true });
+        designAt += 1;
+      }
       sites.push(site);
       cur = site;
       return site;
@@ -655,6 +955,10 @@
             bits.push({ kind: 'heart', x: job.site.x - 2, y: head.y - head.r - 14, life: 1.4 });
             sound('done');
           }
+          {
+            const head = job.site.balls[2];
+            emit({ type: 'snowman', x: job.site.x, y: head.y - head.r, name: job.site.name || '', mine: Boolean(job.site.mine) });
+          }
           lele.hop = 0.45;
           job.step = 'cheer';
           job.t = 0;
@@ -817,6 +1121,27 @@
       target = pilotDir > 0 ? hi : lo;
     }
 
+    function skyAt() {
+      if (phase === 'ready') return 0;
+      if (phase === 'over') return skyP;
+      if (auto) {
+        // A full day in three minutes: day, dusk, night, then dawn again.
+        const c = sinceStart % 180;
+        if (c < 60) return 0;
+        if (c < 80) return (c - 60) / 20;
+        if (c < 95) return 1 + (c - 80) / 15;
+        if (c < 150) return 2;
+        if (c < 165) return 2 - (c - 150) / 15;
+        return 1 - (c - 165) / 15;
+      }
+      // One round: an afternoon that turns into evening.
+      const f = sinceStart / ROUND;
+      if (f < 0.3) return 0;
+      if (f < 0.55) return (f - 0.3) / 0.25;
+      if (f < 0.8) return 1 + (f - 0.55) / 0.25;
+      return 2;
+    }
+
     function step() {
       const dt = STEP;
       if (auto && phase === 'play') {
@@ -840,6 +1165,12 @@
           emit({ type: 'over', score, built });
         }
       }
+      skyP = skyAt();
+      if (skyP >= 1.6 && !nightTold) {
+        nightTold = true;
+        pop('天黑啦，小屋亮起了灯', W / 2, GY * 0.4, 'good');
+        sound('night');
+      } else if (skyP < 1) nightTold = false;
       control(dt);
       rules(dt);
       leleStep(dt);
@@ -870,6 +1201,9 @@
       lifting = null;
       target = null;
       order = 0;
+      skyP = 0;
+      nightTold = false;
+      designAt = 0;
       Object.assign(kid, { x: 72, dir: 1, pose: 'stand', hop: 0, lift: 0, turn: null, spawn: null });
       Object.assign(lele, { x: DOOR, inside: true, carry: false, job: null, hop: 0 });
       Object.assign(dog, { x: 112, dir: -1, act: 'idle', t: 1.5, hop: 0 });
@@ -919,53 +1253,45 @@
         put(out, Math.floor(b.x + Math.cos(a) * b.r * 0.55), Math.floor(b.y + Math.sin(a) * b.r * 0.55), C.ballShade);
       }
     }
-    function decoration(site) {
-      const out = [];
-      if (site.balls.length < 3 || site.pieces === 0) return out;
-      const [, mid, head] = site.balls;
-      const xc = Math.round(site.x);
-      const hy = Math.round(head.y);
-      const my = Math.round(mid.y);
-      const add = (x, y, color) => out.push([x, y, hex(color)]);
-      const pieces = [
-        () => { add(xc - 2, hy - 1, COAL); add(xc + 1, hy - 1, COAL); },
-        () => { add(xc - 1, hy, '#F08A2C'); add(xc, hy, '#F08A2C'); add(xc + 1, hy, '#F08A2C'); add(xc + 2, hy, '#D2691E'); },
-        () => { add(xc - 2, hy + 1, COAL); add(xc - 1, hy + 2, COAL); add(xc, hy + 2, COAL); add(xc + 1, hy + 1, COAL); },
-        () => { for (const y of [my - 2, my + 1]) { add(xc - 1, y, COAL); add(xc, y, COAL); } },
-        () => {
-          const left = Math.floor(site.x - mid.r) - 1;
-          const right = Math.ceil(site.x + mid.r);
-          const up = [[0, 0], [-1, -1], [-2, -2], [-3, -2]];
-          const down = [[0, 0], [-1, 1], [-2, 1], [-3, 2]];
-          const wave = [[0, 0], [-1, -1], [-1, -2], [-2, -3]];
-          (site.arms === 'down' ? down : up).forEach(([dx, dy]) => add(left + dx, my - 1 + dy, '#7A5240'));
-          (site.arms === 'up' ? up : site.arms === 'down' ? down : wave).forEach(([dx, dy]) => add(right - dx, my - 1 + dy, '#7A5240'));
-        },
-        () => {
-          const ny = Math.round(head.y + head.r) - 1;
-          for (let x = xc - 3; x <= xc + 2; x += 1) add(x, ny, site.scarf);
-          add(xc + 2, ny + 1, site.scarf); add(xc + 2, ny + 2, site.scarf); add(xc + 3, ny + 2, site.scarf);
-        },
-        () => {
-          const top = Math.round(head.y - head.r);
-          if (site.hat === 'beanie') {
-            for (let x = xc - 2; x <= xc + 1; x += 1) add(x, top - 1, site.hatColor);
-            for (let x = xc - 3; x <= xc + 2; x += 1) { add(x, top, site.hatColor); add(x, top + 1, '#F4F1EA'); }
-            add(xc - 1, top - 2, '#F4F1EA'); add(xc, top - 2, '#F4F1EA');
-          } else if (site.hat === 'top') {
-            for (let x = xc - 4; x <= xc + 3; x += 1) add(x, top, COAL);
-            for (let y = top - 4; y <= top - 1; y += 1) for (let x = xc - 2; x <= xc + 1; x += 1) add(x, y, y === top - 1 ? site.hatColor : COAL);
-          } else {
-            for (let x = xc - 3; x <= xc + 2; x += 1) { add(x, top, '#5E8196'); add(x, top - 1, '#7FA3B8'); }
-            for (let x = xc - 2; x <= xc + 1; x += 1) { add(x, top - 2, '#7FA3B8'); add(x, top - 3, '#5E8196'); }
-          }
-        },
-      ];
-      pieces.slice(0, site.pieces).forEach((p) => p());
-      return out;
+    const decoration = decorPixels;
+    function blendBase(p) {
+      const q = Math.round(Math.max(0, Math.min(2, p)) * 50) / 50;
+      if (q === baseKey) return;
+      baseKey = q;
+      if (q === 0 || q === 1 || q === 2) { base.set(BG[q]); return; }
+      const a = BG[q < 1 ? 0 : 1];
+      const b = BG[q < 1 ? 1 : 2];
+      const k = q < 1 ? q : q - 1;
+      for (let i = 0; i < base.length; i += 1) base[i] = a[i] + (b[i] - a[i]) * k;
+    }
+    // Evening light: the sky picture already has it; everything drawn on top is tinted, the lit window stays bright.
+    function shade(out) {
+      const [ad, an] = tintAmounts(skyP);
+      if (ad <= 0 && an <= 0) return;
+      const L = C.lit;
+      const L2 = C.lit2;
+      for (let i = 0, o = 0; i < W * H; i += 1, o += 4) {
+        const r = out[o];
+        const g = out[o + 1];
+        const b = out[o + 2];
+        if (mask[i] && r === base[o] && g === base[o + 1] && b === base[o + 2]) continue;
+        if ((r === L[0] && g === L[1] && b === L[2]) || (r === L2[0] && g === L2[1] && b === L2[2])) continue;
+        const dr = r + (TINT_DUSK[0] - r) * ad;
+        const dg = g + (TINT_DUSK[1] - g) * ad;
+        const db = b + (TINT_DUSK[2] - b) * ad;
+        out[o] = dr + (TINT_NIGHT[0] - dr) * an;
+        out[o + 1] = dg + (TINT_NIGHT[1] - dg) * an;
+        out[o + 2] = db + (TINT_NIGHT[2] - db) * an;
+      }
+      const light = Math.min(1, an / 0.42 * 0.9 + ad / 0.14 * 0.3);
+      for (const [i, a] of glow) {
+        const o = i * 4;
+        for (let k = 0; k < 3; k += 1) out[o + k] += (L[k] - out[o + k]) * a * light;
+      }
     }
     function render(out) {
-      out.set(bg);
+      blendBase(skyP);
+      out.set(base);
       if (doorOpen > 0) for (let y = GY - 10; y < GY; y += 1) for (let x = 13; x <= 18; x += 1) put(out, x, y, C.lit2);
       for (let x = 0; x < W; x += 1) {
         const d = depth[x];
@@ -995,6 +1321,7 @@
       }
       if (!lele.inside) drawPerson(out, lele, LELE, lele.carry);
       drawPerson(out, kid, KID, false);
+      shade(out);
       for (const f of flakes) {
         const x = Math.floor(f.x);
         const y = Math.floor(f.y);
@@ -1045,24 +1372,44 @@
     return {
       W, H, GY,
       start, step, render, tap,
+      setDesigns(list) {
+        designs = Array.isArray(list) ? list.slice(0, 20) : [];
+        designAt = 0;
+      },
+      // Finished snowmen that have a name, with the point just above their hat.
+      snowmen() {
+        return sites.filter((s) => s.done && s.name && s.balls.length === 3).map((s) => {
+          const head = s.balls[2];
+          return { key: s, name: s.name, x: s.x, top: head.y - head.r - (s.hat === 'top' ? 6 : s.hat === 'none' ? 1 : 4) };
+        });
+      },
+      skyColors() {
+        const q = Math.max(0, Math.min(2, skyP));
+        const a = PAL[q < 1 ? 0 : 1];
+        const b = PAL[q < 1 ? 1 : 2];
+        const k = q < 1 ? q : q - 1;
+        const mixc = (key) => a[key].map((v, i) => Math.round(v + (b[key][i] - v) * k));
+        const css = (c) => 'rgb(' + c.join(',') + ')';
+        return { top: css(mixc('sky0')), horizon: css(mixc('sky1')), snow: css(tinted(C.snow, q)), earth: css(tinted(C.earth, q)) };
+      },
       setTarget(x) { target = x === null ? null : Math.max(0, Math.min(W, x)); },
       drain() { const e = events; events = []; return e; },
       state() {
         const st = stage();
-        return { phase, auto, time, score, built, combo, stage: st, area: ball ? ball.area : 0, hasBall: Boolean(ball), sinceStart, heavy: heavy > 0, dogBlocking: dog.act === 'block' };
+        return { phase, auto, time, score, built, combo, stage: st, area: ball ? ball.area : 0, hasBall: Boolean(ball), sinceStart, sky: skyP, heavy: heavy > 0, dogBlocking: dog.act === 'block' };
       },
       debug: { FIELD, SLOTS, kid, lele, dog, depth, get ball() { return ball; }, get cur() { return cur; }, get sites() { return sites; }, get golds() { return golds; }, get lifting() { return lifting; }, feetAt, surface },
     };
   }
 
-  root.SnowGame = { createGame, STAGES, ROUND, W, STEP, BREAK, FIELD };
+  root.SnowGame = { createGame, STAGES, ROUND, W, STEP, BREAK, FIELD, DESIGN, encodeDesign, decodeDesign, renderSnowman, cleanName };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 
 <script>
 (function () {
   'use strict';
-  const { createGame, STEP, BREAK } = window.SnowGame;
+  const { createGame, STEP, BREAK, DESIGN, encodeDesign, decodeDesign, renderSnowman, cleanName } = window.SnowGame;
   const $ = (id) => document.getElementById(id);
   const stageEl = $('stage');
   const canvas = $('view');
@@ -1074,8 +1421,27 @@
   let muted = false;
   try { muted = localStorage.getItem(MUTE_KEY) === '1'; } catch (e) { /* ignore */ }
 
+  // ---- Saved snowmen and the greeting carried by a shared link ----
+  const GALLERY_KEY = 'snowyard-gallery';
+  const MAX_GALLERY = 12;
+  const DEFAULT_MSG = '圣诞快乐！愿新的一年温暖如初雪';
+  function readGallery() {
+    try {
+      const list = JSON.parse(localStorage.getItem(GALLERY_KEY) || '[]');
+      return Array.isArray(list) ? list.map((it) => it && decodeDesign(it.code, it.name)).filter(Boolean).slice(0, MAX_GALLERY) : [];
+    } catch (e) { return []; }
+  }
+  let gallery = readGallery();
+  const params = new URLSearchParams(location.search);
+  const greet = { to: cleanName(params.get('to'), 12), from: cleanName(params.get('from'), 12), msg: cleanName(params.get('msg'), 40) };
+  if (greet.to && !greet.msg) greet.msg = DEFAULT_MSG;
+  const gift = decodeDesign(params.get('man'), params.get('name'));
+  if (gift && !gift.name) gift.name = '神秘雪人';
+  const allDesigns = () => (gift ? [gift] : []).concat(gallery);
+
   let game = null;
   let autoMode = false;
+  let inGame = false; // false while the title, the editor or a card covers a yard that plays by itself
   let image = null;
   // World size in pixels for the space the canvas has: 160 wide in portrait, 128 high and wider in landscape.
   function worldSize() {
@@ -1087,15 +1453,24 @@
   }
   const fits = () => { const z = worldSize(); return Math.abs(z.W - game.W) <= 4 && Math.abs(z.H - game.H) <= 4; };
   function build() {
-    game = createGame(worldSize());
+    game = createGame(Object.assign(worldSize(), { designs: allDesigns() }));
     canvas.width = game.W;
     canvas.height = game.H;
     image = ctx.createImageData(game.W, game.H);
-    // Beside the canvas (a side notch, a little letterboxing) the page keeps showing sky over ground.
+    stageKey = null;
+  }
+  // Beside the canvas (a side notch, a little letterboxing) the page keeps showing the sky of the moment over the ground.
+  let stageKey = null;
+  function syncStage() {
+    const k = Math.round(game.state().sky * 20);
+    if (k === stageKey) return;
+    stageKey = k;
+    const c = game.skyColors();
     const ground = (game.GY / game.H * 100).toFixed(1);
-    stageEl.style.background = 'linear-gradient(180deg, #C3D9EE 0%, #EEF4FA ' + ground + '%, #FFFFFF ' + ground + '%, #8E7B6B calc(' + ground + '% + 6px), #8E7B6B 100%)';
+    stageEl.style.background = 'linear-gradient(180deg, ' + c.top + ' 0%, ' + c.horizon + ' ' + ground + '%, ' + c.snow + ' ' + ground + '%, ' + c.earth + ' calc(' + ground + '% + 6px), ' + c.earth + ' 100%)';
   }
   build();
+  game.start({ auto: true });
   // A rotation rebuilds the yard between rounds. The watch mode simply starts again in the new shape;
   // a running round keeps its yard until it ends.
   let resizeTimer = 0;
@@ -1103,9 +1478,10 @@
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
       if (fits()) return;
-      const s = game.state();
-      if (s.phase !== 'play') build();
-      else if (autoMode) {
+      if (!inGame) {
+        build();
+        game.start({ auto: true });
+      } else if (autoMode) {
         build();
         shown = {};
         game.start({ auto: true });
@@ -1190,12 +1566,104 @@
     bark: () => { tone(620, 0.07, 'square', 0.08, 380); tone(600, 0.07, 'square', 0.07, 360, 0.11); },
     tick: () => tone(1320, 0.05, 'square', 0.05),
     wind: () => noise(0.6, 0.08),
+    night: () => { [1568, 1319, 1047, 784].forEach((f, i) => tone(f, 0.5, 'sine', 0.06, 0, i * 0.16)); },
   };
   function ensureAudio() {
     if (audio) { if (audio.state === 'suspended') audio.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC) audio = new AC();
+    if (!AC) return;
+    audio = new AC();
+    musicGain = audio.createGain();
+    musicGain.gain.value = 0.6;
+    musicGain.connect(audio.destination);
   }
+
+  // ---- Music: an original little tune on simple waves; softer and slower after dark ----
+  const MUSIC_KEY = 'snowyard-music';
+  let musicOn = true;
+  try { musicOn = localStorage.getItem(MUSIC_KEY) !== '0'; } catch (e) { /* ignore */ }
+  let musicGain = null;
+  const midi = (n) => ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 })[n[0]] + 12 * (Number(n.slice(1)) + 1);
+  const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+  // Eight bars of eighth notes; "A5:2" lasts two eighths.
+  const MELODY = [
+    'E5 G5 A5:2 G5 E5 D5 C5', 'E5 G5 A5 C6 B5:2 A5 G5', 'A5:2 G5 E5 D5 C5 D5 E5', 'G5:3 E5 D5:4',
+    'C6 B5 A5 G5 A5:2 E5:2', 'D5 E5 G5 A5 G5:2 E5:2', 'C6:2 A5 G5 A5 C6 D6:2', 'C6 B5 G5 E5 C5:4',
+  ];
+  const CHORDS = ['C3 G3 C4 G3', 'A2 E3 A3 E3', 'F2 C3 F3 C3', 'G2 D3 G3 D3'];
+  const MEL = Array(64).fill(null);
+  MELODY.forEach((bar, b) => {
+    let at = b * 8;
+    for (const tok of bar.split(' ')) {
+      const [n, l] = tok.split(':');
+      MEL[at] = { m: midi(n), len: Number(l || 1) };
+      at += Number(l || 1);
+    }
+  });
+  const BASS = Array(64).fill(null);
+  for (let b = 0; b < 8; b += 1) CHORDS[b % 4].split(' ').forEach((n, q) => { BASS[b * 8 + q * 2] = midi(n); });
+  let mStep = 0;
+  let mNext = 0;
+  let hatBuf = null;
+  function voice(freq, t, dur, type, vol) {
+    const o = audio.createOscillator();
+    const g = audio.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(0.05, dur));
+    o.connect(g).connect(musicGain);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }
+  function hat(t) {
+    if (!hatBuf) {
+      const len = Math.floor(audio.sampleRate * 0.03);
+      hatBuf = audio.createBuffer(1, len, audio.sampleRate);
+      const d = hatBuf.getChannelData(0);
+      for (let i = 0; i < len; i += 1) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+    }
+    const src = audio.createBufferSource();
+    const g = audio.createGain();
+    g.gain.value = 0.02;
+    src.buffer = hatBuf;
+    src.connect(g).connect(musicGain);
+    src.start(t);
+  }
+  function musicTick() {
+    if (!audio || !musicGain || !musicOn || muted || document.hidden || audio.state !== 'running') { mNext = 0; return; }
+    const night = game.state().sky > 1.3;
+    const step = 60 / (night ? 84 : 104) / 2;
+    if (mNext < audio.currentTime) mNext = audio.currentTime + 0.05;
+    while (mNext < audio.currentTime + 0.25) {
+      const n = MEL[mStep];
+      if (n) {
+        voice(hz(n.m), mNext, step * n.len * 0.92, night ? 'sine' : 'square', night ? 0.05 : 0.022);
+        if (night) voice(hz(n.m + 12), mNext + step * 0.5, step * n.len, 'sine', 0.012);
+      }
+      if (BASS[mStep]) voice(hz(BASS[mStep]), mNext, step * 1.8, 'triangle', night ? 0.05 : 0.06);
+      if (!night && mStep % 4 === 2) hat(mNext);
+      mNext += step;
+      mStep = (mStep + 1) % 64;
+    }
+  }
+  setInterval(musicTick, 50);
+  function syncMusic() {
+    $('music').classList.toggle('off', !musicOn);
+    $('music').setAttribute('aria-pressed', String(musicOn));
+    $('musicTitle').textContent = '🎵 音乐：' + (musicOn ? '开' : '关');
+  }
+  function toggleMusic() {
+    ensureAudio();
+    musicOn = !musicOn;
+    try { localStorage.setItem(MUSIC_KEY, musicOn ? '1' : '0'); } catch (e) { /* ignore */ }
+    syncMusic();
+  }
+  syncMusic();
+  $('music').addEventListener('pointerdown', (e) => e.stopPropagation());
+  $('music').addEventListener('click', toggleMusic);
+  $('musicTitle').addEventListener('click', toggleMusic);
   $('mute').textContent = muted ? '🔇' : '🔊';
   $('mute').addEventListener('pointerdown', (e) => {
     e.stopPropagation();
@@ -1215,7 +1683,7 @@
   let dragging = false;
   canvas.addEventListener('pointerdown', (e) => {
     ensureAudio();
-    if (game.state().phase !== 'play') return;
+    if (!inGame || game.state().phase !== 'play') return;
     const [x, y] = toLogical(e);
     // While they build by themselves, taps can still pet Biscuit.
     if (autoMode) {
@@ -1238,12 +1706,54 @@
 
   // ---- HUD and pops ----
   const pops = $('pops');
-  function addPop(text, x, y, tone) {
+  // Where the yard sits inside the stage, in CSS pixels.
+  function geom() {
     const r = canvas.getBoundingClientRect();
     const s = stageEl.getBoundingClientRect();
     const scale = Math.min(r.width / game.W, r.height / game.H);
-    const ox = r.left - s.left + (r.width - game.W * scale) / 2;
-    const oy = r.top - s.top + (r.height - game.H * scale) / 2;
+    return { s, scale, ox: r.left - s.left + (r.width - game.W * scale) / 2, oy: r.top - s.top + (r.height - game.H * scale) / 2 };
+  }
+  // Name tags over the player's own snowmen.
+  const labelEls = new Map();
+  function updateLabels() {
+    const list = game.snowmen();
+    if (!list.length && !labelEls.size) return;
+    const { scale, ox, oy } = geom();
+    const seen = new Set();
+    for (const m of list) {
+      let el = labelEls.get(m.key);
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'label';
+        el.textContent = m.name;
+        $('labels').appendChild(el);
+        labelEls.set(m.key, el);
+      }
+      el.style.left = (ox + m.x * scale) + 'px';
+      el.style.top = (oy + m.top * scale) + 'px';
+      seen.add(m.key);
+    }
+    for (const [k, el] of labelEls) if (!seen.has(k)) { el.remove(); labelEls.delete(k); }
+  }
+  let ribbonTimer = 0;
+  function ribbon(text, ms) {
+    const el = $('ribbon');
+    el.hidden = true;
+    el.textContent = text;
+    void el.offsetWidth;
+    el.hidden = false;
+    clearTimeout(ribbonTimer);
+    ribbonTimer = setTimeout(() => { el.hidden = true; }, ms);
+  }
+  let madeThisRound = 0;
+  function onSnowman(e) {
+    if (!inGame) return;
+    madeThisRound += 1;
+    if (e.mine && e.name) addPop('「' + e.name + '」堆好啦', e.x, e.y - 10, 'good');
+    if (greet.to && madeThisRound % 3 === 1) ribbon('祝 ' + greet.to + '：' + greet.msg, 3200);
+  }
+  function addPop(text, x, y, tone) {
+    const { s, scale, ox, oy } = geom();
     const el = document.createElement('div');
     el.className = 'pop ' + tone;
     el.textContent = text;
@@ -1283,6 +1793,8 @@
   }
   function handle(events) {
     for (const e of events) {
+      if (e.type === 'snowman') { onSnowman(e); continue; }
+      if (!inGame) continue;
       if (e.type === 'pop') addPop(e.text, e.x, e.y, e.tone);
       else if (e.type === 'sound' && SOUNDS[e.name]) SOUNDS[e.name]();
       else if (e.type === 'buzz' && !autoMode && navigator.vibrate) navigator.vibrate(30);
@@ -1293,35 +1805,374 @@
   // ---- Screens ----
   function refreshBest() { const b = readBest(); $('bestTitle').textContent = b ? '最高分 ' + b : ''; }
   refreshBest();
+  const SCREENS = ['title', 'end', 'maker', 'giftMaker', 'cardView'];
+  const showOnly = (id) => SCREENS.forEach((k) => { $(k).hidden = k !== id; });
+  function showTitle() {
+    inGame = false;
+    autoMode = false;
+    $('hud').classList.remove('on');
+    $('autoBar').hidden = true;
+    $('ribbon').hidden = true;
+    hideHint();
+    showOnly('title');
+    if (!fits()) build();
+    if (game.state().phase !== 'play' || !game.state().auto) game.start({ auto: true });
+    refreshBest();
+  }
   function begin(auto) {
     autoMode = Boolean(auto);
+    inGame = true;
+    madeThisRound = 0;
     ensureAudio();
     if (!fits()) build();
-    $('title').hidden = true;
-    $('end').hidden = true;
+    showOnly(null);
     $('hud').classList.add('on');
     $('autoBar').hidden = !autoMode;
     shown = {};
     game.start({ auto: autoMode });
     if (autoMode) hideHint();
     else showHint();
+    if (greet.to) ribbon('祝 ' + greet.to + '：' + greet.msg, 4500);
   }
+  let lastRound = null;
   function finish(e) {
     const best = readBest();
     const record = e.score > best;
     if (record) writeBest(e.score);
+    game.render(image.data);
+    lastRound = { score: e.score, built: e.built, best: Math.max(best, e.score), record, shot: { data: new Uint8ClampedArray(image.data), W: game.W, H: game.H, GY: game.GY } };
+    $('endGift').hidden = !greet.to;
+    $('endGift').textContent = greet.to ? '送给 ' + greet.to + '：' + greet.msg : '';
+    $('ribbon').hidden = true;
     $('endScore').textContent = e.score;
     $('endCount').textContent = e.built;
     $('endBest').textContent = Math.max(best, e.score);
     $('endRecord').hidden = !record;
     $('autoBar').hidden = true;
-    setTimeout(() => { $('end').hidden = false; $('hud').classList.remove('on'); refreshBest(); }, 900);
+    setTimeout(() => { inGame = false; showOnly('end'); $('hud').classList.remove('on'); refreshBest(); }, 900);
   }
   $('startBtn').addEventListener('click', () => begin(false));
   $('againBtn').addEventListener('click', () => begin(false));
   $('watchBtn').addEventListener('click', () => begin(true));
   $('watchBtn2').addEventListener('click', () => begin(true));
   $('playNow').addEventListener('click', () => begin(false));
+  $('homeBtn').addEventListener('click', showTitle);
+
+  // ---- The greeting a friend sent ----
+  function paintDesign(cv, d) {
+    cv.width = 36;
+    cv.height = 46;
+    const c = cv.getContext('2d');
+    const img = c.createImageData(36, 46);
+    img.data.set(renderSnowman(d, 36, 46));
+    c.putImageData(img, 0, 0);
+  }
+  if (greet.to || greet.from || gift) {
+    $('gift').hidden = false;
+    $('rules').hidden = true;
+    $('howBtn').hidden = false;
+    $('giftTo').textContent = greet.to ? '送给 ' + greet.to : (greet.from ? greet.from + ' 送你一个雪人' : '有人送你一个雪人');
+    $('giftMsg').textContent = greet.msg || '';
+    $('giftFrom').textContent = greet.from && greet.to ? '—— ' + greet.from : '';
+    if (gift) {
+      $('giftManBox').hidden = false;
+      paintDesign($('giftMan'), gift);
+      $('giftManName').textContent = '「' + gift.name + '」会出现在小院里';
+      const kept = () => gallery.some((d) => encodeDesign(d) === encodeDesign(gift) && d.name === gift.name);
+      if (kept()) $('keepGift').hidden = true;
+      $('keepGift').addEventListener('click', () => {
+        if (!kept() && gallery.length < MAX_GALLERY) { gallery.push(Object.assign({}, gift)); saveGallery(); }
+        $('keepGift').textContent = gallery.length >= MAX_GALLERY && !kept() ? '图鉴满了' : '已收进我的雪人';
+        $('keepGift').disabled = true;
+      });
+    }
+  }
+  $('howBtn').addEventListener('click', () => { $('rules').hidden = !$('rules').hidden; });
+
+  // ---- Make your own snowman ----
+  const LABELS = {
+    hat: [['beanie', '毛线帽'], ['top', '礼帽'], ['bucket', '水桶'], ['none', '不戴']],
+    nose: [['carrot', '胡萝卜'], ['berry', '红莓'], ['none', '没有']],
+    face: [['smile', '微笑'], ['grin', '大笑'], ['wow', '惊讶'], ['sleepy', '犯困']],
+    arms: [['wave', '挥手'], ['up', '举手'], ['down', '放下'], ['none', '没有']],
+    buttons: [[true, '有'], [false, '没有']],
+  };
+  const COLOR_NAMES = ['红', '蓝', '紫', '黄', '绿', '粉'];
+  const freshDraft = () => ({ hat: 'beanie', hatColor: DESIGN.PALETTE[0], scarf: DESIGN.PALETTE[4], nose: 'carrot', face: 'smile', arms: 'wave', buttons: true, name: '' });
+  let draft = freshDraft();
+  let editing = null;
+  const optButtons = [];
+  function saveGallery() {
+    try { localStorage.setItem(GALLERY_KEY, JSON.stringify(gallery.map((d) => ({ code: encodeDesign(d), name: d.name })))); } catch (e) { /* private mode */ }
+    game.setDesigns(allDesigns());
+  }
+  (function buildMaker() {
+    const box = $('makerOpts');
+    const group = (label, key, items, swatch) => {
+      const row = document.createElement('div');
+      row.className = 'optRow';
+      const name = document.createElement('span');
+      name.className = 'optName';
+      name.textContent = label;
+      row.appendChild(name);
+      for (const [value, text] of items) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = swatch ? 'opt swatch' : 'opt';
+        if (swatch && value !== 'none') b.style.background = value;
+        else b.textContent = text;
+        b.setAttribute('aria-label', label + '：' + text);
+        b.addEventListener('click', () => { draft[key] = value; syncMaker(); });
+        optButtons.push({ b, key, value });
+        row.appendChild(b);
+      }
+      box.appendChild(row);
+    };
+    const colors = DESIGN.PALETTE.map((c, i) => [c, COLOR_NAMES[i]]);
+    group('帽子', 'hat', LABELS.hat);
+    group('帽子颜色', 'hatColor', colors, true);
+    group('围巾', 'scarf', colors.concat([['none', '不戴']]), true);
+    group('鼻子', 'nose', LABELS.nose);
+    group('表情', 'face', LABELS.face);
+    group('手臂', 'arms', LABELS.arms);
+    group('纽扣', 'buttons', LABELS.buttons);
+  })();
+  function syncMaker() {
+    for (const { b, key, value } of optButtons) b.setAttribute('aria-pressed', String(draft[key] === value));
+    paintDesign($('manView'), draft);
+    $('saveMan').textContent = editing === null ? '放进小院' : '保存修改';
+  }
+  function makerNote(text) { $('makerNote').textContent = text; }
+  function renderGallery() {
+    const box = $('gallery');
+    box.replaceChildren();
+    $('galleryCount').textContent = gallery.length ? gallery.length + ' / ' + MAX_GALLERY : '还没有，捏好点「放进小院」';
+    gallery.forEach((d, i) => {
+      const item = document.createElement('div');
+      item.className = 'thumb' + (editing === i ? ' on' : '');
+      const cv = document.createElement('canvas');
+      paintDesign(cv, d);
+      const name = document.createElement('span');
+      name.textContent = d.name;
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del';
+      del.textContent = '×';
+      del.setAttribute('aria-label', '删掉' + d.name);
+      del.addEventListener('click', (e) => {
+        e.stopPropagation();
+        gallery.splice(i, 1);
+        if (editing === i) editing = null;
+        else if (editing !== null && editing > i) editing -= 1;
+        saveGallery();
+        renderGallery();
+        syncMaker();
+        makerNote('删掉了「' + d.name + '」');
+      });
+      item.addEventListener('click', () => {
+        editing = i;
+        draft = Object.assign({}, d);
+        $('manName').value = d.name;
+        renderGallery();
+        syncMaker();
+        makerNote('正在修改「' + d.name + '」');
+      });
+      item.appendChild(cv);
+      item.appendChild(name);
+      item.appendChild(del);
+      box.appendChild(item);
+    });
+  }
+  function openMaker() {
+    ensureAudio();
+    showOnly('maker');
+    makerNote('');
+    renderGallery();
+    syncMaker();
+  }
+  $('makerBtn').addEventListener('click', openMaker);
+  $('makerBack').addEventListener('click', showTitle);
+  $('newMan').addEventListener('click', () => {
+    editing = null;
+    draft = freshDraft();
+    $('manName').value = '';
+    renderGallery();
+    syncMaker();
+    makerNote('');
+  });
+  $('saveMan').addEventListener('click', () => {
+    const name = cleanName($('manName').value, 8) || '雪人' + (gallery.length + 1);
+    const d = Object.assign({}, draft, { name });
+    if (editing === null) {
+      if (gallery.length >= MAX_GALLERY) { makerNote('最多放 ' + MAX_GALLERY + ' 个，先删掉一个吧'); return; }
+      gallery.push(d);
+      editing = gallery.length - 1;
+    } else gallery[editing] = d;
+    $('manName').value = name;
+    saveGallery();
+    renderGallery();
+    syncMaker();
+    makerNote('「' + name + '」放进小院了，下次堆雪人会先堆它');
+  });
+  $('shareMan').addEventListener('click', () => {
+    openGift(Object.assign({}, draft, { name: cleanName($('manName').value, 8) || '我的雪人' }));
+  });
+
+  // ---- Greeting links ----
+  let giftDesign = null;
+  function openGift(design) {
+    ensureAudio();
+    giftDesign = design || gallery[gallery.length - 1] || null;
+    $('gWithMan').checked = Boolean(design);
+    $('gWithMan').disabled = !giftDesign;
+    $('gManName').textContent = giftDesign ? '「' + giftDesign.name + '」' : '（先去捏一个）';
+    if (!$('gMsg').value) $('gMsg').value = DEFAULT_MSG;
+    $('gOut').hidden = true;
+    $('gNote').textContent = location.protocol === 'file:' ? '提示：这是电脑上的本地文件，生成的链接朋友打不开，发布到网上后再生成。' : '';
+    showOnly('giftMaker');
+  }
+  $('giftBtn').addEventListener('click', () => openGift(null));
+  $('gBack').addEventListener('click', showTitle);
+  function copyLink(url) {
+    const fallback = () => {
+      $('gLink').focus();
+      $('gLink').select();
+      $('gNote').textContent = '长按上面的链接复制，发给朋友吧';
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(() => { $('gNote').textContent = '链接已复制，发给朋友吧'; }, fallback);
+    } else fallback();
+  }
+  $('gMake').addEventListener('click', () => {
+    const to = cleanName($('gTo').value, 12);
+    const from = cleanName($('gFrom').value, 12);
+    const msg = cleanName($('gMsg').value, 40);
+    const q = new URLSearchParams();
+    if (to) q.set('to', to);
+    if (from) q.set('from', from);
+    if (msg && (to || from)) q.set('msg', msg);
+    if ($('gWithMan').checked && giftDesign) {
+      q.set('man', encodeDesign(giftDesign));
+      if (giftDesign.name) q.set('name', giftDesign.name);
+    }
+    const query = q.toString();
+    const url = location.href.split(/[?#]/)[0] + (query ? '?' + query : '');
+    $('gLink').value = url;
+    $('gOut').hidden = false;
+    if (!to && !from && !$('gWithMan').checked) $('gNote').textContent = '提示：填上朋友的名字，对方打开就能看到专属祝福';
+    if (navigator.share) {
+      navigator.share({ title: '初雪小院', text: to ? '送给 ' + to + '：' + (msg || DEFAULT_MSG) : '来和我一起堆雪人吧', url }).catch(() => copyLink(url));
+    } else copyLink(url);
+  });
+  $('gCopy').addEventListener('click', () => copyLink($('gLink').value));
+
+  // ---- Score card ----
+  function roundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+  function fitText(c, text, max) {
+    let t = text;
+    while (t.length > 1 && c.measureText(t).width > max) t = t.slice(0, -2) + '…';
+    return t;
+  }
+  function makeCard(r) {
+    const cw = 720;
+    const shot = r.shot;
+    const top = Math.max(0, shot.GY - 72);
+    const rows = shot.H - top;
+    const sh = Math.round(rows * cw / shot.W);
+    const lines = greet.to ? 3 : 0;
+    const ch = sh + 430 + lines * 44;
+    const cv = document.createElement('canvas');
+    cv.width = cw;
+    cv.height = ch;
+    const c = cv.getContext('2d');
+    c.fillStyle = '#1E2B3C';
+    c.fillRect(0, 0, cw, ch);
+    const tmp = document.createElement('canvas');
+    tmp.width = shot.W;
+    tmp.height = shot.H;
+    const tc = tmp.getContext('2d');
+    const img = tc.createImageData(shot.W, shot.H);
+    img.data.set(shot.data);
+    tc.putImageData(img, 0, 0);
+    c.imageSmoothingEnabled = false;
+    c.drawImage(tmp, 0, top, shot.W, rows, 0, 0, cw, sh);
+    const y0 = sh - 28;
+    roundRect(c, 24, y0, cw - 48, ch - y0 - 24, 28);
+    c.fillStyle = '#FFFFFF';
+    c.fill();
+    const font = (w, px) => w + ' ' + px + 'px -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif';
+    c.textAlign = 'center';
+    c.textBaseline = 'alphabetic';
+    c.fillStyle = '#2D4D78';
+    c.font = font(800, 38);
+    c.fillText('初雪小院', cw / 2, y0 + 64);
+    c.fillStyle = '#C9483D';
+    c.font = font(900, 104);
+    c.fillText(String(r.score), cw / 2, y0 + 184);
+    c.fillStyle = '#4D6175';
+    c.font = font(700, 30);
+    c.fillText('堆了 ' + r.built + ' 个雪人 · 最高分 ' + r.best, cw / 2, y0 + 236);
+    let y = y0 + 282;
+    if (r.record) {
+      c.fillStyle = '#C9483D';
+      c.font = font(800, 28);
+      c.fillText('新纪录！', cw / 2, y);
+      y += 6;
+    }
+    if (greet.to) {
+      y += 34;
+      c.fillStyle = '#C9483D';
+      c.font = font(800, 32);
+      c.fillText(fitText(c, '送给 ' + greet.to, cw - 120), cw / 2, y);
+      y += 44;
+      c.fillStyle = '#23324A';
+      c.font = font(600, 26);
+      c.fillText(fitText(c, greet.msg, cw - 120), cw / 2, y);
+      if (greet.from) {
+        y += 40;
+        c.fillStyle = '#6B7D90';
+        c.font = font(600, 24);
+        c.fillText(fitText(c, '—— ' + greet.from, cw - 120), cw / 2, y);
+      }
+    }
+    const d = new Date();
+    const date = d.getFullYear() + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.' + String(d.getDate()).padStart(2, '0');
+    const where = /^https?:/.test(location.protocol) ? location.host + location.pathname.replace(/index\.html$/, '') : '';
+    c.fillStyle = '#8296A8';
+    c.font = font(600, 22);
+    c.fillText(fitText(c, date + (where ? '  ·  ' + where : ''), cw - 120), cw / 2, ch - 56);
+    return cv;
+  }
+  let cardFile = null;
+  $('cardBtn').addEventListener('click', () => {
+    if (!lastRound) return;
+    const cv = makeCard(lastRound);
+    const url = cv.toDataURL('image/png');
+    $('cardImg').src = url;
+    $('cardSave').href = url;
+    $('cardShare').hidden = true;
+    cardFile = null;
+    if (navigator.canShare && cv.toBlob && typeof File === 'function') {
+      cv.toBlob((blob) => {
+        if (!blob) return;
+        const file = new File([blob], '初雪小院成绩卡.png', { type: 'image/png' });
+        if (navigator.canShare({ files: [file] })) { cardFile = file; $('cardShare').hidden = false; }
+      }, 'image/png');
+    }
+    showOnly('cardView');
+  });
+  $('cardShare').addEventListener('click', () => {
+    if (cardFile) navigator.share({ files: [cardFile], title: '初雪小院' }).catch(() => {});
+  });
+  $('cardClose').addEventListener('click', () => showOnly('end'));
 
   // ---- Loop: fixed steps; a hidden page simply pauses ----
   let last = performance.now();
@@ -1338,9 +2189,15 @@
     ctx.putImageData(image, 0, 0);
     handle(game.drain());
     if (game.state().phase === 'play') hud();
+    updateLabels();
+    syncStage();
     requestAnimationFrame(frame);
   }
-  document.addEventListener('visibilitychange', () => { last = performance.now(); debt = 0; });
+  document.addEventListener('visibilitychange', () => {
+    last = performance.now();
+    debt = 0;
+    if (audio) { if (document.hidden) audio.suspend(); else audio.resume(); }
+  });
   requestAnimationFrame(frame);
   // index.html?auto opens straight into the watch mode, for a screen or a shared link.
   if (/[?&]auto\b/.test(location.search)) begin(true);
