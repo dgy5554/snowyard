@@ -87,7 +87,8 @@
   .btn.ghost { margin-top: 12px; padding: 12px 34px; font-size: 17px; color: #2D6A9A; background: rgba(255,255,255,.94);
     box-shadow: 0 4px 0 #B9CBDC, 0 8px 18px rgba(40,60,90,.18); }
   .btn.ghost:active { box-shadow: 0 1px 0 #B9CBDC; }
-  #autoBar { position: absolute; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); text-align: center; }
+  /* Bottom right, so it never covers the referee standing in the middle. */
+  #autoBar { position: absolute; right: max(16px, env(safe-area-inset-right)); bottom: max(16px, env(safe-area-inset-bottom)); }
   #autoBar .btn { margin: 0; padding: 11px 32px; font-size: 17px; }
   .best { margin-top: 12px; color: #4D6175; font-size: 14px; }
   .big { font-size: 48px; font-weight: 900; color: #2D4D78; margin: 6px 0; }
@@ -220,7 +221,7 @@
         <li>雪球大小进入<b>绿色区域</b>，推到<b>小旗</b>处放下底座；再滚<b>身体</b>和<b>脑袋</b>，推到雪人旁会自动摞上，乐乐会来装扮。</li>
         <li>滚太大会碎，<b>点雪球</b>可拍碎重来。接住<b>金色雪花</b>加 5 秒，饼干趴在小旗上时<b>点它</b>。</li>
         <li><b>阿树</b>会来帮忙滚脑袋；坡上的<b>小葵和阿木</b>也在堆，比比谁堆得多。</li>
-        <li><b>打雪仗</b>：点雪地左半边走动，停下会自动搓雪球；点右半边往那里扔。蹲在雪墙后面更难被打中，接住金色雪花能扔 3 个大雪球。</li>
+        <li><b>打雪仗</b>：点雪地左半边走动，停下会自动搓雪球；点右半边往那里扔。蹲在雪墙后面更难被打中，接住金色雪花能扔 3 个大雪球。阿树当裁判，两边都不帮。</li>
       </ol>
     </div>
     <div class="actions">
@@ -2110,21 +2111,29 @@
       a.dir = 1;
       scoop(f, dt);
     }
-    // Ashu keeps the snowballs coming from the cottage.
-    function supplyStep(dt) {
-      if (ashu.hop > 0) ashu.hop = Math.max(0, ashu.hop - dt);
-      ashu.dir = 1;
-      if (ashu.t > 0) { ashu.t -= dt; ashu.pose = 'lift'; return; }
-      ashu.pose = phase === 'over' && hits[0] > hits[1] ? 'cheer' : 'stand';
-      if (phase !== 'play' || !you || auto) return;
-      supplyWait -= dt;
-      if (supplyWait <= 0 && you.ammo <= 1) {
-        supplyWait = 9;
-        you.ammo = Math.min(you.max, you.ammo + 2);
-        ashu.t = 0.35;
-        pop('阿树：接着！+2', you.a.x, feetAt(you.a.x) - 20, 'good');
-        sound('scoop');
+    // Ashu is the referee: he stands between the walls, gives the start signal,
+    // watches both sides and points at the winners. He helps neither team.
+    function refereeStep(dt) {
+      const a = ashu;
+      if (a.hop > 0) a.hop = Math.max(0, a.hop - dt);
+      a.lift = 0;
+      if (a.t > 0) a.t -= dt;
+      if (phase === 'over' || intermission > 0) {
+        const w = phase === 'over' ? (hits[0] > hits[1] ? 0 : hits[1] > hits[0] ? 1 : -1) : winnerTeam;
+        if (w < 0) { a.pose = 'cheer'; a.dir = 1; }
+        else { a.dir = w === 0 ? -1 : 1; a.pose = 'pat'; }
+        return;
       }
+      if (phase !== 'play') { a.pose = 'stand'; return; }
+      if (a.t > 0) { a.pose = 'cheer'; return; }
+      a.dir = Math.floor(sinceStart / 2.5) % 2 ? 1 : -1;
+      a.pose = 'stand';
+    }
+    function refereeStart() {
+      ashu.t = 1;
+      ashu.hop = 0.45;
+      pop('阿树：开始！', ashu.x, feetAt(ashu.x) - 22, 'good');
+      sound('tick');
     }
     function fightDog(dt) {
       if (dog.hop > 0) dog.hop = Math.max(0, dog.hop - dt);
@@ -2276,6 +2285,7 @@
         } else if (time <= 0 && auto) {
           endWatchRound();
         } else if (time <= 0) {
+          if (mode === 'fight') pop('阿树：' + (hits[0] > hits[1] ? '我们队赢！' : hits[1] > hits[0] ? '对方赢了' : '平局！'), ashu.x, feetAt(ashu.x) - 22, hits[0] >= hits[1] ? 'good' : 'bad');
           time = 0;
           phase = 'over';
           target = null;
@@ -2318,13 +2328,14 @@
             for (const f of fighters) Object.assign(f, { ammo: 2, big: 0, cool: 0, flinch: 0, immune: 0, scoopT: 0, throwT: 0, state: 'scoop', want: 3, t: 0 });
             pop('第 ' + roundNo + ' 局开始！', W / 2, GY * 0.45, 'good');
             sound('start');
+            refereeStart();
           }
           return;
         }
         for (const f of fighters) fighterStep(f, dt);
         shotsStep(dt);
         fightDog(dt);
-        supplyStep(dt);
+        refereeStep(dt);
         weather(dt);
         return;
       }
@@ -2345,7 +2356,7 @@
       intermission = 2.8;
       time = 0;
       shots = [];
-      const msg = res === 0 ? '豆豆队赢下这局 ' + hits[0] + ' : ' + hits[1] : res === 1 ? '阿木队赢下这局 ' + hits[1] + ' : ' + hits[0] : '这局打平 ' + hits[0] + ' : ' + hits[1];
+      const msg = '阿树：' + (res === 0 ? '豆豆队赢下这局 ' + hits[0] + ' : ' + hits[1] : res === 1 ? '阿木队赢下这局 ' + hits[1] + ' : ' + hits[0] : '这局打平 ' + hits[0] + ' : ' + hits[1]);
       pop(msg, W / 2, GY * 0.45, res === 0 ? 'good' : res === 1 ? 'bad' : '');
       sound('done');
     }
@@ -2411,7 +2422,7 @@
         Object.assign(lele, { x: LW - 21, dir: 1, inside: false });
         Object.assign(amu, { x: RW + 9, dir: -1 });
         Object.assign(kui, { x: RW + 21, dir: -1 });
-        Object.assign(ashu, { x: 48, dir: 1 }); // just outside the cottage, clear of its window
+        Object.assign(ashu, { x: Math.round(W / 2), dir: 1, step: 'idle', ball: null, site: null });
         Object.assign(dog, { x: Math.round(W / 2), dir: 1, act: 'idle', t: 1 });
         const fighter = (a, team, ai, ammo, err, dodgeP) => ({ a, team, ai, ammo, max: 4, big: 0, cool: 0, flinch: 0, immune: 0, scoopT: 0, throwT: 0, err, err0: err, dodge: dodgeP || 0, dodge0: dodgeP || 0, coolBase: 0.42, dodgeCool: 0, state: 'scoop', want: 3, t: 0, to: a.x });
         if (auto) {
@@ -2423,6 +2434,7 @@
           fighters = [you, fighter(lele, 0, true, 2, 5, 0.25), fighter(amu, 1, true, 3, 3.2, 0.45), fighter(kui, 1, true, 2, 3.6, 0.4)];
         }
         sound('start');
+        refereeStart();
         return;
       }
       walls.fill(0);
