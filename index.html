@@ -94,6 +94,7 @@
   .stats { display: flex; gap: 12px; justify-content: center; margin: 6px 0 4px; }
   .stat { background: rgba(255,255,255,.9); border-radius: 14px; padding: 10px 14px; min-width: 88px; box-shadow: 0 4px 12px rgba(40,60,90,.12); }
   .stat span { display: block; font-size: 22px; font-weight: 900; color: #2D6A9A; }
+  .stat span.statName { display: block; font-size: 13px; font-weight: 600; color: #4D6175; }
   .record { color: #C2413A; font-weight: 800; margin-top: 6px; }
   .small { font-size: 12px; color: #6B7D90; margin-top: 14px; }
   .tool.off { opacity: .45; }
@@ -152,6 +153,17 @@
     .gift { margin-top: 6px; padding: 8px 12px; }
     #cardImg { max-height: 58vh; }
   }
+  .chip.rival { background: rgba(255,235,231,.9); color: #9E342B; }
+  .chip.ammo { letter-spacing: 1px; }
+  .chip[hidden] { display: none; }
+  #gaugeBox[hidden] { display: none; }
+  .btn.fight { background: linear-gradient(180deg, #4E8FD0, #2D6A9A); box-shadow: 0 4px 0 #1F4E74, 0 8px 18px rgba(40,90,150,.3); }
+  .btn.fight:active { box-shadow: 0 1px 0 #1F4E74; }
+  .card .fightRules[hidden], .card .buildRules[hidden] { display: none; }
+  .result { font-size: 26px; font-weight: 900; margin: 4px 0; }
+  .result.win { color: #2E8B57; }
+  .result.lose { color: #C2413A; }
+  .result.tie { color: #2D6A9A; }
 </style>
 </head>
 <body>
@@ -165,6 +177,8 @@
       <div class="chip time" id="time">⏱ 90</div>
       <div class="chip" id="score">★ 0</div>
       <div class="chip" id="count">☃ 0</div>
+      <div class="chip rival" id="rival" hidden>对面 ☃ 0</div>
+      <div class="chip ammo" id="ammo" hidden>❄❄❄</div>
       <span class="tools">
         <button class="chip tool" id="fs" aria-label="全屏" hidden>⛶</button>
         <button class="chip tool" id="music" aria-label="背景音乐">🎵</button>
@@ -198,10 +212,13 @@
         <li>在雪地上<b>拖动或点按</b>，豆豆会推着雪球往那边滚，雪球边滚边变大。</li>
         <li>雪球大小进入<b>绿色区域</b>，推到<b>小旗</b>处放下底座；再滚<b>身体</b>和<b>脑袋</b>，推到雪人旁会自动摞上，乐乐会来装扮。</li>
         <li>滚太大会碎，<b>点雪球</b>可拍碎重来。接住<b>金色雪花</b>加 5 秒，饼干趴在小旗上时<b>点它</b>。</li>
+        <li><b>阿树</b>会来帮忙滚脑袋；坡上的<b>小葵和阿木</b>也在堆，比比谁堆得多。</li>
+        <li><b>打雪仗</b>：点雪地左半边走动，停下会自动搓雪球；点右半边往那里扔。蹲在雪墙后面更难被打中，接住金色雪花能扔 3 个大雪球。</li>
       </ol>
     </div>
     <div class="actions">
       <button class="btn" id="startBtn">开始堆雪人</button>
+      <button class="btn fight" id="fightBtn">打雪仗</button>
       <button class="btn ghost" id="watchBtn">看他们自己堆</button>
       <div class="minis">
         <button class="link" id="makerBtn">☃ 捏一个雪人</button>
@@ -218,15 +235,18 @@
 
   <div class="screen" id="end" hidden>
     <div class="sub" style="margin:0">时间到！</div>
+    <div class="result" id="endResult" hidden></div>
     <div class="big" id="endScore">0</div>
     <div class="stats">
-      <div class="stat">堆好的雪人<span id="endCount">0</span></div>
-      <div class="stat">最高分<span id="endBest">0</span></div>
+      <div class="stat"><span class="statName" id="endCountName">堆好的雪人</span><span id="endCount">0</span></div>
+      <div class="stat"><span class="statName" id="endRivalName">对面堆了</span><span id="endRival">0</span></div>
+      <div class="stat"><span class="statName" id="endBestName">最高分</span><span id="endBest">0</span></div>
     </div>
     <div class="record" id="endRecord" hidden>新纪录！</div>
     <div class="sub" id="endGift" hidden></div>
     <div class="actions">
       <button class="btn" id="againBtn">再玩一次</button>
+      <button class="btn fight" id="fightBtn2">打雪仗</button>
       <button class="btn ghost" id="cardBtn">生成成绩卡</button>
     </div>
     <div class="minis">
@@ -350,6 +370,28 @@
   }
   const KID = sprites(KID_TOP, KID_INK);
   const LELE = sprites(LELE_TOP, LELE_INK);
+  // Ashu: brown hair, a blue scarf and an orange coat. He helps Doudou.
+  const ASHU_INK = { H: '#5A3B2E', h: '#7A5240', F: '#F6CBA8', P: '#EE9C86', k: '#2A2238', S: '#2E6FB0', s: '#245890', C: '#E8873A', c: '#C46A26', M: '#3B6FB6', K: '#3A2E4A' };
+  const ASHU_TOP = [
+    '............', '....HHHHH...', '...HhHHHHH..', '...HHHHHHH..', '...FFFFFkF..', '...FFFFFFP..',
+    '..SSSSSSSS..', '.SsCCCCCCC..', '.s.CCCCCCC..', '...CCCCCCC..', '...CCCCCCC..', '...ccccccc..',
+  ];
+  // Kui: a black bob with a yellow clip, a white scarf and a teal coat. She plays on the other team.
+  const KUI_INK = { N: '#2A2238', Y: '#F6C445', F: '#F6CBA8', P: '#EE9C86', k: '#2A2238', W: '#F4F1EA', C: '#2E9C95', c: '#21776F', M: '#F4F1EA', K: '#3A2E4A' };
+  const KUI_TOP = [
+    '............', '....NNNNN...', '...NNNNNNN..', '..NNNNNNNYY.', '..NFFFFFkF..', '..NFFFFFFP..',
+    '..NWWWWWWW..', '..NCCCCCCC..', '...CCCCCCC..', '...CCCCCCC..', '...CCCCCCC..', '...ccccccc..',
+  ];
+  // Amu: a brown flap cap with goggles, a mustard scarf and a red coat. Kui's teammate.
+  const AMU_INK = { B: '#7A4A30', b: '#5A3424', Y: '#9FD3E6', F: '#F6CBA8', P: '#EE9C86', k: '#2A2238', G: '#E0A21C', g: '#B98315', C: '#C9483D', c: '#9E342B', M: '#5A3B2E', K: '#3A2E4A' };
+  const AMU_TOP = [
+    '....BBBBB...', '...BBBBBBB..', '...BBYYBYY..', '..bBBBBBBB..', '..bFFFFFkF..', '..bFFFFFFP..',
+    '..GGGGGGGG..', '.GgCCCCCCC..', '.g.CCCCCCC..', '...CCCCCCC..', '...CCCCCCC..', '...ccccccc..',
+  ];
+  const ASHU = sprites(ASHU_TOP, ASHU_INK);
+  const KUI = sprites(KUI_TOP, KUI_INK);
+  const AMU = sprites(AMU_TOP, AMU_INK);
+  const FIGHT_ROUND = 60;
   const KIT = [[11, 9, '#7A5240'], [12, 8, '#7A5240'], [13, 7, '#7A5240'], [11, 10, '#F08A2C'], [12, 10, '#F08A2C'], [13, 10, '#D2691E'], [11, 11, '#3E9B57'], [12, 11, '#3E9B57']].map(([x, y, c]) => [x, y, hex(c)]);
   // Biscuit, a caramel puppy with a red collar, facing right: 12 x 8 pixels.
   const DOG_INK = { b: '#D9A066', d: '#B97E45', c: '#FBEBD3', e: '#8C5A3C', k: '#2A2238', r: '#D9443A' };
@@ -540,7 +582,7 @@
     };
     const GY = H - Math.max(18, Math.min(40, Math.round(H * 0.15)));
     const depth = new Float32Array(W);
-    const capAt = (x) => (x < 42 ? 4 : CAP);
+    const capAt = (x) => (mode === 'fight' ? 3.4 : x < 42 ? 4 : CAP);
     const inside = (x, y) => x >= 0 && x < W && y >= 0 && y < H;
 
     // ---- Scenery: one picture each for day, dusk and night, blended as evening comes ----
@@ -635,6 +677,7 @@
     }
 
     // ---- State ----
+    let mode = 'build'; // 'build' or 'fight'
     let phase = 'ready';
     let time = ROUND;
     let score = 0;
@@ -666,6 +709,27 @@
     const kid = { x: 72, dir: 1, pose: 'stand', stride: 0, hop: 0, lift: 0, turn: null, spawn: null };
     const lele = { x: DOOR, dir: 1, pose: 'stand', stride: 0, hop: 0, inside: true, carry: false, job: null };
     const dog = { x: 100, dir: 1, pose: 'stand', stride: 0, hop: 0, act: 'idle', t: 1, to: 100, then: null };
+    const ashu = { x: 46, dir: 1, pose: 'stand', stride: 0, hop: 0, lift: 0, step: 'idle', t: 0, ball: null, site: null, side: 1, spot: 0, from: null, cool: 0 };
+    const amu = { x: W - 16, dir: -1, pose: 'stand', stride: 0, hop: 0, lift: 0 };
+    const kui = { x: W - 28, dir: -1, pose: 'stand', stride: 0, hop: 0, lift: 0 };
+    // The other team builds along the back row, at the foot of the hills.
+    const BY = GY - 9;
+    const BSLOTS = [];
+    for (let x = 74; x <= W - 12; x += 26) BSLOTS.push(x);
+    const team2 = { built: 0, sites: [], order: 0, speed: 1, queue: [], ball: null };
+    let amuGen = null;
+    let kuiGen = null;
+    // Snowball fight.
+    const LW = Math.round(W * 0.36);
+    const RW = Math.round(W * 0.64);
+    const ZONE = [[12, LW - 8], [RW + 8, W - 8]];
+    const walls = new Float32Array(W);
+    const hits = [0, 0];
+    let shots = [];
+    let fighters = [];
+    let you = null;
+    let fightTo = null;
+    let supplyWait = 8;
     let queue = [];
     let flakes = [];
     let golds = [];
@@ -687,6 +751,13 @@
     };
     const feetAt = (x) => GY - 1 - Math.max(0, Math.round(depthAt(x)) - 2);
     const stage = () => (cur ? STAGES[Math.min(2, cur.balls.length)] : STAGES[0]);
+    // Two rolling balls never pass through each other: how far one may still go toward the other.
+    function room(b, other, dir) {
+      if (!b || !other) return Infinity;
+      const gap = (other.x - b.x) * dir;
+      if (gap <= 0) return Infinity;
+      return Math.max(0, gap - b.r - other.r - 0.5);
+    }
     function newBall(x) {
       const b = { x, area: 12, r: radius(12), y: 0, roll: 0 };
       b.y = surface(x) - b.r + 1;
@@ -735,7 +806,8 @@
         const x = Math.max(FIELD[0] + r0 + 1, Math.min(FIELD[1] - r0 - 1, kid.x + kid.dir * (r0 + 4.5)));
         return { x, dir: kid.dir };
       }
-      const side = FIELD[1] - (cur.x + base.r) >= cur.x - base.r - FIELD[0] ? 1 : -1;
+      let side = FIELD[1] - (cur.x + base.r) >= cur.x - base.r - FIELD[0] ? 1 : -1;
+      if (ashu.site === cur && ashu.step !== 'idle' && Math.abs(frontEnd(cur, -ashu.side) - cur.x) >= base.r + r0 * 2 + 10) side = -ashu.side;
       return { x: cur.x + side * (base.r + r0 + 6), dir: side };
     }
     function crack(text) {
@@ -860,7 +932,10 @@
         return;
       }
       const speed = Math.max(16, 42 - ball.r * 2);
-      const move = Math.min(Math.abs(gap), speed * dt);
+      const move = Math.min(Math.abs(gap), speed * dt, room(ball, ashu.ball, want));
+      if (move <= 0) { kid.pose = 'stand'; kid.blocked = true; kid.blockT = (kid.blockT || 0) + dt; return; }
+      kid.blocked = false;
+      kid.blockT = 0;
       // The ball grows with the depth of the snow under it and leaves a shallower track behind.
       // Rolling over your own track is slow, fresh snow is fast.
       let under = 0;
@@ -900,6 +975,7 @@
       } else {
         const top = cur.balls[0];
         if (Math.abs(ball.x - cur.x) > top.r + ball.r + 3) return;
+        if (ashu.step === 'lift' && ashu.site === cur) return;
         if (a >= st.min && a <= st.max) startLift();
         else if (a < st.min) hint('还不够大');
       }
@@ -1034,6 +1110,569 @@
       else dogTo(FIELD[0] + random() * (FIELD[1] - FIELD[0]));
     }
 
+    // ---- Shared helpers for the friends ----
+    const liftOf = (p) => p.lift + (p.hop > 0 ? 6 * Math.sin(Math.PI * (1 - p.hop / 0.45)) : 0);
+    function walkActor(a, to, speed, dt) {
+      const d = to - a.x;
+      const s = Math.min(Math.abs(d), speed * dt);
+      if (d) a.dir = Math.sign(d);
+      a.x += Math.sign(d) * s;
+      a.stride += s;
+      a.pose = Math.floor(a.stride / 4) % 2 ? 'walkA' : 'walkB';
+      return Math.abs(to - a.x) < 0.01;
+    }
+    // How far a ball can roll from a snowman. Like Doudou's, it rolls in front of finished snowmen,
+    // so only the edge of the yard stops it.
+    function frontEnd(site, side) {
+      return side > 0 ? FIELD[1] : FIELD[0];
+    }
+    function crumble(b) {
+      for (let x = Math.floor(b.x - b.r); x <= Math.ceil(b.x + b.r); x += 1) if (x >= 0 && x < W) depth[x] = Math.min(capAt(x), depth[x] + b.area / (b.r * 2 + 1) * 0.45);
+      for (let n = 0; n < 10; n += 1) {
+        bits.push({ kind: 'chunk', x: b.x + (random() * 2 - 1) * b.r, y: b.y + (random() * 2 - 1) * b.r, vx: (random() * 2 - 1) * 20, vy: -8 - random() * 16, life: 1, color: random() < 0.5 ? C.snow : C.ballShade });
+      }
+    }
+
+    // ---- Ashu rolls the head for the snowman Doudou is building ----
+    const HEAD = STAGES[2];
+    function helperStep(dt) {
+      const a = ashu;
+      if (a.hop > 0) a.hop = Math.max(0, a.hop - dt);
+      if (phase !== 'play') { a.pose = phase === 'over' ? 'cheer' : 'stand'; a.lift = 0; return; }
+      const site = a.site;
+      if (a.ball && (!site || !sites.includes(site) || site.balls.length >= 3)) {
+        crumble(a.ball);
+        pop('阿树：用不上啦', a.x, feetAt(a.x) - 18, '');
+        a.ball = null;
+        a.site = null;
+        a.lift = 0;
+        a.step = 'idle';
+        return;
+      }
+      if (a.step === 'cheer') {
+        a.pose = 'cheer';
+        a.t -= dt;
+        if (a.t <= 0) a.step = 'idle';
+        return;
+      }
+      const giveWay = (text) => {
+        if (a.ball) crumble(a.ball);
+        if (text) pop(text, a.x, feetAt(a.x) - 18, '');
+        a.ball = null;
+        a.site = null;
+        a.lift = 0;
+        a.step = 'idle';
+        a.cool = 4;
+      };
+      if (a.ball && (kid.blockT || 0) > 0.8) { kid.blockT = 0; giveWay('阿树：你先来'); return; }
+      // The snowman he was heading for is gone or already has its head.
+      if (a.step !== 'idle' && (!site || !sites.includes(site) || site.balls.length >= 3)) {
+        a.site = null;
+        a.lift = 0;
+        a.step = 'idle';
+        return;
+      }
+      if (a.step === 'idle') {
+        a.lift = 0;
+        if (a.cool > 0) a.cool -= dt;
+        if (a.cool <= 0 && cur && cur.balls.length === 1 && !(lifting && lifting.site === cur)) {
+          const baseR = cur.balls[0].r;
+          const need = baseR + radius(HEAD.best) * 2 + 10;
+          const kidNeed = baseR + radius(STAGES[1].best) * 2 + 8;
+          const roomOn = (sd) => Math.abs(frontEnd(cur, sd) - cur.x);
+          // Doudou keeps the side he is already rolling on.
+          const busy = ball ? Math.sign(ball.x - cur.x) : 0;
+          const pref = busy ? -busy : -(Math.sign(kid.x - cur.x) || 1);
+          const side = [pref, -pref].find((sd) => sd !== busy && roomOn(sd) >= need && roomOn(-sd) >= kidNeed);
+          if (side !== undefined) {
+            a.site = cur;
+            a.side = side;
+            a.spot = cur.x + side * (baseR + radius(12) + 3);
+            a.step = 'walk';
+            return;
+          }
+        }
+        if (Math.abs(a.x - 46) > 0.5) walkActor(a, 46, 30, dt);
+        else { a.pose = 'stand'; a.dir = 1; }
+        return;
+      }
+      if (a.step === 'walk') {
+        if (!walkActor(a, a.spot - a.side * (radius(12) + 4.5), 42, dt)) return;
+        a.dir = a.side;
+        a.t = 0.5;
+        a.step = 'start';
+        return;
+      }
+      if (a.step === 'start') {
+        a.pose = 'crouch';
+        a.t -= dt;
+        if (a.t <= 0) {
+          a.ball = newBall(a.spot);
+          a.step = 'out';
+        }
+        return;
+      }
+      const b = a.ball;
+      const top = site.balls[site.balls.length - 1];
+      const near = site.x + a.side * (site.balls[0].r + b.r + 2.5);
+      if (a.step === 'turn') {
+        a.lift = 5;
+        if (walkActor(a, b.x + a.side * (b.r + 4.5), 46, dt)) { a.lift = 0; a.step = 'back'; }
+        return;
+      }
+      if (a.step === 'out' || a.step === 'back') {
+        if (b.area > HEAD.max * BREAK) {
+          crumble(b);
+          pop('阿树：滚太大啦', a.x, feetAt(a.x) - 18, '');
+          a.ball = null;
+          a.site = null;
+          a.step = 'idle';
+          return;
+        }
+        const out = a.step === 'out';
+        const dir = out ? a.side : -a.side;
+        const end = frontEnd(site, a.side) - a.side * (b.r + 1);
+        if (out && (b.area + Math.abs(b.x - near) * 0.8 >= HEAD.best || (b.x - end) * a.side >= 0)) { a.step = 'turn'; return; }
+        if (!out && (near - b.x) * a.side >= 0) {
+          if (b.area >= HEAD.min) { a.step = 'park'; a.dir = -a.side; a.pose = 'stand'; }
+          else a.step = 'out';
+          return;
+        }
+        const speed = Math.max(14, 36 - b.r * 2);
+        const move = Math.min(speed * dt, room(b, ball, dir));
+        if (move <= 0) {
+          // Doudou's ball is in the way: a big enough ball goes back to the snowman, a small one is given up.
+          if (out && b.area >= HEAD.min) a.step = 'turn';
+          else if (out) giveWay('阿树：你先来');
+          else a.pose = 'stand';
+          return;
+        }
+        let under = 0;
+        let cols = 0;
+        for (let x = Math.floor(b.x - b.r * 0.55); x <= Math.ceil(b.x + b.r * 0.55); x += 1) {
+          if (x < 0 || x >= W) continue;
+          under += depth[x];
+          cols += 1;
+          depth[x] = Math.max(0.6, depth[x] - move * 0.22);
+        }
+        const fresh = cols ? Math.min(1, under / cols / 3.5) : 0;
+        b.area += move * GROW * (0.15 + 0.85 * fresh);
+        b.x += dir * move;
+        b.roll += dir * move / b.r;
+        b.r = radius(b.area);
+        b.y = surface(b.x) - b.r + 1;
+        a.dir = dir;
+        a.x = b.x - dir * (b.r + 4.5);
+        a.stride += move;
+        a.pose = Math.floor(a.stride / 3) % 2 ? 'pushA' : 'pushB';
+        return;
+      }
+      if (a.step === 'park') {
+        a.pose = 'stand';
+        a.dir = -a.side;
+        if (site.balls.length === 2 && !(lifting && lifting.site === site)) { a.step = 'lift'; a.t = 0; a.from = [b.x, b.y]; }
+        return;
+      }
+      if (a.step === 'lift') {
+        a.t = Math.min(1, a.t + dt / 0.55);
+        const e = a.t * a.t * (3 - 2 * a.t);
+        const r = radius(b.area);
+        b.x = a.from[0] + (site.x - a.from[0]) * e;
+        b.y = a.from[1] + (top.y - top.r - r + 1.4 - a.from[1]) * e - 6 * Math.sin(Math.PI * e);
+        a.pose = 'lift';
+        a.lift = 6 * Math.sin(Math.PI * a.t);
+        if (a.t >= 1) {
+          site.balls.push({ x: site.x, area: b.area, r, y: top.y - top.r - r + 1.4 });
+          const acc = Math.max(0, 1 - Math.abs(b.area - HEAD.best) / ((HEAD.max - HEAD.min) / 2));
+          const pts = 20 + Math.round(30 * acc);
+          score += pts;
+          pop('阿树帮忙摞好啦 +' + pts, site.x, site.balls[2].y - 14, 'good');
+          sound('stack');
+          queue.push(site);
+          if (site === cur) newSite();
+          a.ball = null;
+          a.site = null;
+          a.lift = 0;
+          a.hop = 0.45;
+          a.step = 'cheer';
+          a.t = 0.7;
+        }
+        return;
+      }
+    }
+
+    // ---- The other team: Amu rolls and stacks, Kui dresses their snowmen ----
+    function* hold(a, t, pose) {
+      for (let k = 0; k < t; k += STEP) {
+        if (pose) a.pose = pose;
+        yield;
+      }
+    }
+    function* goTo(a, to, speed) {
+      while (!walkActor(a, to, speed || 38, STEP)) yield;
+      a.pose = 'stand';
+    }
+    function backSite() {
+      let free = BSLOTS.filter((x) => !team2.sites.some((o) => o.x === x));
+      if (!free.length) {
+        const done = team2.sites.filter((o) => o.done);
+        const old = (done.length ? done : team2.sites).reduce((a, b) => (a.order <= b.order ? a : b));
+        team2.sites = team2.sites.filter((o) => o !== old);
+        team2.queue = team2.queue.filter((o) => o !== old);
+        free = [old.x];
+      }
+      const near = free.slice().sort((a, b) => Math.abs(a - amu.x) - Math.abs(b - amu.x));
+      const x = random() < 0.6 ? near[0] : pick(free);
+      const others = team2.sites;
+      const site = {
+        x, balls: [], pieces: 0, done: false, order: 0,
+        hat: pick(HATS, others.map((o) => o.hat)), hatColor: pick(HAT_COLORS, others.map((o) => o.hatColor)),
+        scarf: pick(SCARF_COLORS, others.map((o) => o.scarf)), arms: pick(ARM_STYLES), nose: 'carrot', face: pick(['smile', 'grin', 'wow']), buttons: true,
+      };
+      team2.sites.push(site);
+      return site;
+    }
+    function* amuRoll(site, k) {
+      const st = STAGES[k];
+      const want = st.min + 4 + random() * (st.best - st.min);
+      const base = site.balls[0];
+      const side = k === 0 ? (random() < 0.5 ? -1 : 1) : k === 1 ? 1 : -1;
+      const lo = Math.max(50, k === 0 ? site.x - 22 : side > 0 ? site.x + base.r + 1 : site.x - base.r - 26);
+      const hi = Math.min(W - 8, k === 0 ? site.x + 22 : side > 0 ? site.x + base.r + 26 : site.x - base.r - 1);
+      const r0 = radius(12);
+      const startX = k === 0 ? site.x : side > 0 ? lo + r0 + 1 : hi - r0 - 1;
+      yield* goTo(amu, startX - side * (r0 + 4.5));
+      amu.dir = side;
+      yield* hold(amu, 0.5, 'crouch');
+      const b = { x: startX, area: 12, r: r0, y: BY - r0 + 1, roll: 0 };
+      team2.ball = b;
+      let dir = side;
+      while (b.area < want) {
+        const move = Math.max(9, 24 - b.r) * team2.speed * STEP;
+        b.x += dir * move;
+        b.roll += dir * move / b.r;
+        b.area += move;
+        b.r = radius(b.area);
+        b.y = BY - b.r + 1;
+        if (b.x > hi - b.r) { b.x = hi - b.r; dir = -1; amu.hop = 0.45; }
+        else if (b.x < lo + b.r) { b.x = lo + b.r; dir = 1; amu.hop = 0.45; }
+        amu.dir = dir;
+        amu.x = b.x - dir * (b.r + 4.5);
+        amu.stride += move;
+        amu.pose = Math.floor(amu.stride / 3) % 2 ? 'pushA' : 'pushB';
+        yield;
+      }
+      const goal = k === 0 ? site.x : site.x + (b.x > site.x ? 1 : -1) * (base.r + b.r);
+      while (Math.abs(goal - b.x) > 0.5) {
+        const d = Math.sign(goal - b.x);
+        const move = Math.min(Math.abs(goal - b.x), 18 * team2.speed * STEP);
+        b.x += d * move;
+        b.roll += d * move / b.r;
+        amu.dir = d;
+        amu.x = b.x - d * (b.r + 4.5);
+        amu.stride += move;
+        amu.pose = Math.floor(amu.stride / 3) % 2 ? 'pushA' : 'pushB';
+        yield;
+      }
+      if (k === 0) {
+        site.balls.push({ x: site.x, area: b.area, r: b.r, y: BY - b.r + 1.2 });
+        team2.ball = null;
+        return;
+      }
+      const below = site.balls[k - 1];
+      const from = [b.x, b.y];
+      for (let t = 0; t <= 1; t += STEP / 0.6) {
+        const e = t * t * (3 - 2 * t);
+        b.x = from[0] + (site.x - from[0]) * e;
+        b.y = from[1] + (below.y - below.r - b.r + 1.4 - from[1]) * e - 6 * Math.sin(Math.PI * e);
+        amu.pose = 'lift';
+        amu.lift = k === 2 ? 5 * Math.sin(Math.PI * t) : 0;
+        yield;
+      }
+      site.balls.push({ x: site.x, area: b.area, r: b.r, y: below.y - below.r - b.r + 1.4 });
+      team2.ball = null;
+      amu.lift = 0;
+    }
+    function* amuMain() {
+      yield* hold(amu, 1.2, 'stand');
+      for (;;) {
+        const site = backSite();
+        for (let k = 0; k < 3; k += 1) yield* amuRoll(site, k);
+        team2.queue.push(site);
+        yield* hold(amu, 0.3, 'cheer');
+      }
+    }
+    function* kuiMain() {
+      for (;;) {
+        while (!team2.queue.length) {
+          const spot = Math.max(50, Math.min(W - 8, amu.x + (amu.x > W / 2 ? -16 : 16)));
+          if (Math.abs(kui.x - spot) > 10) walkActor(kui, spot, 30, STEP);
+          else { kui.pose = 'stand'; kui.dir = amu.x > kui.x ? 1 : -1; }
+          yield;
+        }
+        const site = team2.queue.shift();
+        if (!team2.sites.includes(site)) continue;
+        yield* goTo(kui, site.x + (kui.x > site.x ? 1 : -1) * (site.balls[0].r + 7));
+        kui.dir = kui.x > site.x ? -1 : 1;
+        for (let p = 1; p <= 7; p += 1) {
+          yield* hold(kui, 0.22, p % 2 ? 'pat' : 'stand');
+          site.pieces = p;
+        }
+        site.done = true;
+        team2.order += 1;
+        site.order = team2.order;
+        if (phase === 'play') {
+          team2.built += 1;
+          const head = site.balls[2];
+          pop('对面也堆好一个', site.x, head.y - head.r - 8, 'bad');
+          sound('rival');
+        }
+        kui.hop = 0.45;
+        yield* hold(kui, 0.6, 'cheer');
+      }
+    }
+    function backStep(dt) {
+      for (const a of [amu, kui]) if (a.hop > 0) a.hop = Math.max(0, a.hop - dt);
+      // They try to keep the race close.
+      team2.speed = auto ? 1 : Math.max(0.7, Math.min(1.45, 1 + 0.15 * (built - team2.built)));
+      if (phase !== 'play') {
+        for (const a of [amu, kui]) { a.pose = phase === 'over' ? (team2.built > built ? 'cheer' : 'stand') : 'stand'; a.lift = 0; }
+        return;
+      }
+      if (amuGen) amuGen.next();
+      if (kuiGen) kuiGen.next();
+    }
+
+    // ---- Snowball fight: Doudou and Lele behind the left wall, Amu and Kui behind the right one ----
+    function wallsUp() {
+      walls.fill(0);
+      for (const c of [LW, RW]) for (let x = c - 4; x <= c + 4; x += 1) walls[x] = Math.abs(x - c) === 4 ? 10 : 12;
+    }
+    function splash(x, y, n) {
+      for (let k = 0; k < n; k += 1) bits.push({ kind: 'chunk', x, y, vx: (random() * 2 - 1) * 30, vy: -12 - random() * 24, life: 1, color: random() < 0.6 ? C.snow : C.ballShade });
+    }
+    function launch(f, tx, ty, T) {
+      const a = f.a;
+      const dir = Math.sign(tx - a.x) || (f.team ? -1 : 1);
+      a.dir = dir;
+      a.lift = 3;
+      a.pose = 'lift';
+      f.throwT = 0.28;
+      const x0 = a.x + dir * 3;
+      const y0 = feetAt(a.x) - 16;
+      const g = 120;
+      shots.push({ x: x0, y: y0, vx: (tx - x0) / T, vy: (ty - y0 - 0.5 * g * T * T) / T, team: f.team, big: f.big > 0 });
+      if (f.big > 0) f.big -= 1;
+      f.ammo -= 1;
+      f.cool = f.ai ? f.coolBase || 0.42 : 0.55;
+      f.scoopT = 0;
+      sound('throw');
+    }
+    function youThrow(tx, ty) {
+      const f = you;
+      if (!f || phase !== 'play' || f.flinch > 0) return;
+      if (f.ammo <= 0) {
+        if (hintWait <= 0) { hintWait = 2; pop('没雪球了，停下来会搓雪球', f.a.x, feetAt(f.a.x) - 20, 'bad'); }
+        return;
+      }
+      if (f.cool > 0) return;
+      fightTo = null;
+      launch(f, tx, ty, Math.max(0.42, Math.min(1.0, Math.abs(tx - f.a.x) / 100)));
+    }
+    function nearestEnemy() {
+      const foes = fighters.filter((o) => o.team === 1);
+      return foes.reduce((a, b) => (Math.abs(b.a.x - you.a.x) < Math.abs(a.a.x - you.a.x) ? b : a), foes[0]);
+    }
+    function hitFighter(f, sh) {
+      hits[sh.team] += sh.big ? 2 : 1;
+      f.flinch = 0.8;
+      f.immune = 1;
+      f.scoopT = 0;
+      f.throwT = 0;
+      f.a.lift = 0;
+      f.a.hop = 0.45;
+      const feet = feetAt(f.a.x);
+      splash(sh.x, sh.y, sh.big ? 12 : 8);
+      bits.push({ kind: 'bang', x: f.a.x - 1, y: feet - 22, life: 0.9 });
+      sound('hit');
+      if (f === you) {
+        pop(sh.big ? '被大雪球砸中！' : '被打中了！', f.a.x, feet - 20, 'bad');
+        emit({ type: 'buzz' });
+      } else if (sh.team === 0) pop(sh.big ? '大雪球！+2' : '打中！+1', f.a.x, feet - 20, 'good');
+      else pop('乐乐被打中了', f.a.x, feet - 20, 'bad');
+      if (f.ai) { f.state = 'move'; f.to = pickSpot(f); }
+    }
+    function shotsStep(dt) {
+      for (let n = shots.length - 1; n >= 0; n -= 1) {
+        const sh = shots[n];
+        let gone = false;
+        for (let sub = 0; sub < 2 && !gone; sub += 1) {
+          const h = dt / 2;
+          sh.vy += 120 * h;
+          sh.x += sh.vx * h;
+          sh.y += sh.vy * h;
+          if (sh.x < -6 || sh.x > W + 6 || sh.y > H) { gone = true; break; }
+          const R = sh.big ? 2 : 1;
+          for (const f of fighters) {
+            if (f.team === sh.team || f.immune > 0) continue;
+            const a = f.a;
+            const feet = feetAt(a.x) - Math.round(liftOf(a));
+            const wall = f.team ? RW : LW;
+            const behind = a.pose === 'crouch' && Math.abs(a.x - wall) < 17 && (a.x - wall) * (f.team ? 1 : -1) > 0;
+            const top = behind ? feet - 7 : a.pose === 'crouch' ? feet - 11 : feet - 13;
+            if (sh.x >= a.x - 4 - R && sh.x <= a.x + 4 + R && sh.y >= top - R && sh.y <= feet) { hitFighter(f, sh); gone = true; break; }
+          }
+          if (gone) break;
+          const dfeet = feetAt(dog.x);
+          if (Math.abs(sh.x - dog.x) <= 5 && sh.y >= dfeet - 7 && sh.y <= dfeet) {
+            dog.hop = 0.4;
+            pop('汪！', dog.x, dfeet - 12, '');
+            sound('bark');
+            splash(sh.x, sh.y, 5);
+            gone = true;
+            break;
+          }
+          const cx = Math.round(sh.x);
+          if (cx >= 0 && cx < W && walls[cx] > 0 && sh.y >= GY - walls[cx]) {
+            const reach = sh.big ? 3 : 2;
+            for (let x = cx - reach; x <= cx + reach; x += 1) if (x >= 0 && x < W) walls[x] = Math.max(0, walls[x] - (sh.big ? 3.5 : 2) * (1 - Math.abs(x - cx) / (reach + 1)));
+            splash(sh.x, sh.y, 6);
+            sound('puff');
+            gone = true;
+            break;
+          }
+          if (sh.y >= GY - depthAt(sh.x)) { splash(sh.x, sh.y, 4); gone = true; break; }
+        }
+        if (gone) shots.splice(n, 1);
+      }
+    }
+    function pickSpot(f) {
+      const [lo, hi] = ZONE[f.team];
+      const wall = f.team ? RW : LW;
+      const home = f.team ? 1 : -1;
+      if (random() < 0.6) return Math.max(lo, Math.min(hi, wall + home * (8 + random() * 8)));
+      return lo + random() * (hi - lo);
+    }
+    // Crouched right behind a wall, someone on the other side cannot hit you with a flat throw.
+    function covered(t, fromX) {
+      const wall = t.team ? RW : LW;
+      return (fromX - wall) * (t.a.x - wall) < 0 && Math.abs(t.a.x - wall) < 16 && t.a.pose === 'crouch';
+    }
+    function scoop(f, dt) {
+      const a = f.a;
+      a.pose = 'crouch';
+      const wall = f.team ? RW : LW;
+      if (Math.abs(a.x - wall) < 16) for (let x = wall - 4; x <= wall + 4; x += 1) walls[x] = Math.min(Math.abs(x - wall) === 4 ? 10 : 12, walls[x] + 0.6 * dt);
+      if (f.ammo >= f.max) return;
+      f.scoopT += dt;
+      if (f.scoopT >= (f.ai ? 0.5 : 0.65)) {
+        f.scoopT = 0;
+        f.ammo += 1;
+        bits.push({ kind: 'chunk', x: a.x + a.dir * 3, y: feetAt(a.x) - 2, vx: (random() * 2 - 1) * 8, vy: -10, life: 0.5, color: C.snow });
+      }
+    }
+    function dodge(f) {
+      const a = f.a;
+      if (a.hop > 0 || f.dodgeCool > 0) return false;
+      for (const sh of shots) {
+        if (sh.team === f.team || sh.seen === f) continue;
+        const t = (a.x - sh.x) / (sh.vx || 1e-6);
+        if (t <= 0 || t > 0.32) continue;
+        sh.seen = f;
+        if (random() < f.dodge) {
+          a.hop = 0.45;
+          f.dodgeCool = 0.9;
+          return true;
+        }
+      }
+      return false;
+    }
+    function aiStep(f, dt) {
+      const a = f.a;
+      if (f.dodgeCool > 0) f.dodgeCool -= dt;
+      if (dodge(f)) return;
+      if (f.state === 'move') {
+        if (walkActor(a, f.to, 40, dt)) { f.state = 'scoop'; f.want = 2 + Math.floor(random() * 3); }
+        return;
+      }
+      if (f.state === 'scoop') {
+        scoop(f, dt);
+        a.dir = f.team ? -1 : 1;
+        if (f.ammo >= Math.min(f.max, f.want)) { f.state = 'aim'; f.t = 0.3 + random() * 0.5; }
+        return;
+      }
+      a.pose = 'stand';
+      a.dir = f.team ? -1 : 1;
+      f.t -= dt;
+      if (f.t > 0 || f.cool > 0) return;
+      const foes = fighters.filter((o) => o.team !== f.team);
+      const open = foes.filter((o) => !covered(o, a.x));
+      const pool = open.length ? open : foes;
+      const t = pool[Math.floor(random() * pool.length)];
+      const cov = covered(t, a.x);
+      const tx = t.a.x + (random() * 2 - 1) * (cov ? f.err * 1.4 : f.err);
+      const ty = feetAt(t.a.x) - (cov ? 9 : 8) + (random() * 2 - 1) * 2;
+      const dx = Math.abs(tx - a.x);
+      launch(f, tx, ty, cov ? Math.max(0.6, Math.min(1.15, dx / 70)) : Math.max(0.42, Math.min(0.9, dx / 105)));
+      if (f.ammo > 0 && random() < 0.55) f.t = 0.5 + random() * 0.7;
+      else {
+        f.state = random() < 0.5 ? 'scoop' : 'move';
+        f.to = pickSpot(f);
+        f.want = 2 + Math.floor(random() * 3);
+      }
+    }
+    function fighterStep(f, dt) {
+      const a = f.a;
+      if (a.hop > 0) a.hop = Math.max(0, a.hop - dt);
+      if (f.immune > 0) f.immune -= dt;
+      if (f.cool > 0) f.cool -= dt;
+      if (f.throwT > 0) {
+        f.throwT -= dt;
+        a.pose = 'lift';
+        if (f.throwT <= 0) a.lift = 0;
+        return;
+      }
+      a.lift = 0;
+      if (f.flinch > 0) { f.flinch -= dt; a.pose = 'stand'; return; }
+      if (phase !== 'play') { a.pose = phase === 'over' && hits[f.team] > hits[1 - f.team] ? 'cheer' : 'stand'; return; }
+      if (f.ai) { aiStep(f, dt); return; }
+      const [lo, hi] = ZONE[0];
+      if (fightTo !== null) {
+        const to = Math.max(lo, Math.min(hi, fightTo));
+        if (Math.abs(to - a.x) > 0.5) { walkActor(a, to, 44, dt); f.scoopT = 0; return; }
+        fightTo = null;
+      }
+      a.dir = 1;
+      scoop(f, dt);
+    }
+    // Ashu keeps the snowballs coming from the cottage.
+    function supplyStep(dt) {
+      if (ashu.hop > 0) ashu.hop = Math.max(0, ashu.hop - dt);
+      ashu.dir = 1;
+      if (ashu.t > 0) { ashu.t -= dt; ashu.pose = 'lift'; return; }
+      ashu.pose = phase === 'over' && hits[0] > hits[1] ? 'cheer' : 'stand';
+      if (phase !== 'play' || !you) return;
+      supplyWait -= dt;
+      if (supplyWait <= 0 && you.ammo <= 1) {
+        supplyWait = 9;
+        you.ammo = Math.min(you.max, you.ammo + 2);
+        ashu.t = 0.35;
+        pop('阿树：接着！+2', you.a.x, feetAt(you.a.x) - 20, 'good');
+        sound('scoop');
+      }
+    }
+    function fightDog(dt) {
+      if (dog.hop > 0) dog.hop = Math.max(0, dog.hop - dt);
+      dog.t -= dt;
+      if (dog.act === 'trot') {
+        if (walkActor(dog, dog.to, 30, dt)) { dog.act = 'idle'; dog.t = 1 + random() * 2; }
+        dog.pose = Math.floor(dog.stride / 3) % 2 ? 'runA' : 'runB';
+        return;
+      }
+      dog.pose = Math.floor(elapsed * 4) % 2 ? 'wag' : 'stand';
+      if (dog.t <= 0) { dog.act = 'trot'; dog.to = LW + 7 + random() * (RW - LW - 14); }
+    }
+
     // ---- Weather ----
     function weather(dt) {
       if (phase === 'play') {
@@ -1062,7 +1701,8 @@
       if (phase === 'play') {
         goldWait -= dt;
         if (goldWait <= 0) {
-          golds.push({ x: FIELD[0] + 6 + random() * (FIELD[1] - FIELD[0] - 12), y: -4, vy: 11, sway: random() * 6.28 });
+          const span = mode === 'fight' ? ZONE[0] : [FIELD[0] + 6, FIELD[1] - 6];
+          golds.push({ x: span[0] + random() * (span[1] - span[0]), y: -4, vy: 11, sway: random() * 6.28 });
           goldWait = 7 + random() * 6;
         }
       }
@@ -1074,9 +1714,14 @@
         const byBall = ball && Math.hypot(f.x - ball.x, f.y - ball.y) < ball.r + 3;
         const byKid = Math.abs(f.x - kid.x) < 7 && f.y > feet - 15 && f.y < feet + 1;
         if (phase === 'play' && (byBall || byKid)) {
-          if (!auto) time += 5;
-          score += 30;
-          pop(auto ? '+30' : '+5秒', f.x, f.y - 4, 'gold');
+          if (mode === 'fight') {
+            you.big = 3;
+            pop('大雪球 ×3', f.x, f.y - 4, 'gold');
+          } else {
+            if (!auto) time += 5;
+            score += 30;
+            pop(auto ? '+30' : '+5秒', f.x, f.y - 4, 'gold');
+          }
           for (let k = 0; k < 6; k += 1) bits.push({ kind: 'spark', x: f.x + (random() * 2 - 1) * 4, y: f.y + (random() * 2 - 1) * 4, life: 0.5, color: C.gold });
           sound('gold');
           golds.splice(n, 1);
@@ -1118,6 +1763,7 @@
       const hi = cur.balls.length && ball.x < cur.x ? cur.x - cur.balls[0].r - ball.r - 3 : FIELD[1] - ball.r - 0.5;
       if (ball.x >= hi - 1.5) pilotDir = -1;
       if (ball.x <= lo + 1.5) pilotDir = 1;
+      if (kid.blocked) { pilotDir = -pilotDir; kid.blocked = false; }
       target = pilotDir > 0 ? hi : lo;
     }
 
@@ -1134,6 +1780,7 @@
         if (c < 165) return 2 - (c - 150) / 15;
         return 1 - (c - 165) / 15;
       }
+      if (mode === 'fight') return Math.min(1.3, Math.max(0, (sinceStart / FIGHT_ROUND - 0.35) * 2));
       // One round: an afternoon that turns into evening.
       const f = sinceStart / ROUND;
       if (f < 0.3) return 0;
@@ -1162,7 +1809,7 @@
           time = 0;
           phase = 'over';
           target = null;
-          emit({ type: 'over', score, built });
+          emit({ type: 'over', score, built, rival: team2.built, fight: mode === 'fight', us: hits[0], them: hits[1] });
         }
       }
       skyP = skyAt();
@@ -1171,15 +1818,35 @@
         pop('天黑啦，小屋亮起了灯', W / 2, GY * 0.4, 'good');
         sound('night');
       } else if (skyP < 1) nightTold = false;
+      if (mode === 'fight') {
+        hintWait -= dt;
+        const lead = hits[0] - hits[1];
+        const k = Math.max(-1, Math.min(1, lead / 12));
+        for (const f of fighters) {
+          if (!f.ai || f.team !== 1) continue;
+          f.err = f.err0 * (1 - 0.45 * k);
+          f.coolBase = 0.42 * (1 - 0.3 * k);
+          f.dodge = Math.max(0.15, Math.min(0.7, f.dodge0 + 0.25 * k));
+        }
+        for (const f of fighters) fighterStep(f, dt);
+        shotsStep(dt);
+        fightDog(dt);
+        supplyStep(dt);
+        weather(dt);
+        return;
+      }
       control(dt);
       rules(dt);
+      helperStep(dt);
+      backStep(dt);
       leleStep(dt);
       dogStep(dt);
       weather(dt);
     }
 
     function start(opts) {
-      auto = Boolean(opts && opts.auto);
+      mode = opts && opts.fight ? 'fight' : 'build';
+      auto = mode === 'build' && Boolean(opts && opts.auto);
       pilotWait = 0;
       pilotDir = 1;
       freshSnow();
@@ -1207,6 +1874,43 @@
       Object.assign(kid, { x: 72, dir: 1, pose: 'stand', hop: 0, lift: 0, turn: null, spawn: null });
       Object.assign(lele, { x: DOOR, inside: true, carry: false, job: null, hop: 0 });
       Object.assign(dog, { x: 112, dir: -1, act: 'idle', t: 1.5, hop: 0 });
+      Object.assign(ashu, { x: 46, dir: 1, pose: 'stand', hop: 0, lift: 0, step: 'idle', t: 0, ball: null, site: null, cool: 0 });
+      kid.blockT = 0;
+      kid.blocked = false;
+      Object.assign(amu, { x: W - 16, dir: -1, pose: 'stand', hop: 0, lift: 0 });
+      Object.assign(kui, { x: W - 28, dir: -1, pose: 'stand', hop: 0, lift: 0 });
+      Object.assign(team2, { built: 0, sites: [], order: 0, speed: 1, queue: [], ball: null });
+      shots = [];
+      hits[0] = 0;
+      hits[1] = 0;
+      fighters = [];
+      you = null;
+      fightTo = null;
+      if (mode === 'fight') {
+        time = FIGHT_ROUND;
+        lastTick = FIGHT_ROUND;
+        depth.fill(3);
+        wallsUp();
+        cur = null;
+        ball = null;
+        amuGen = null;
+        kuiGen = null;
+        supplyWait = 8;
+        Object.assign(kid, { x: LW - 9, dir: 1 });
+        Object.assign(lele, { x: LW - 21, dir: 1, inside: false });
+        Object.assign(amu, { x: RW + 9, dir: -1 });
+        Object.assign(kui, { x: RW + 21, dir: -1 });
+        Object.assign(ashu, { x: 48, dir: 1 }); // just outside the cottage, clear of its window
+        Object.assign(dog, { x: Math.round(W / 2), dir: 1, act: 'idle', t: 1 });
+        const fighter = (a, team, ai, ammo, err, dodgeP) => ({ a, team, ai, ammo, max: 4, big: 0, cool: 0, flinch: 0, immune: 0, scoopT: 0, throwT: 0, err, err0: err, dodge: dodgeP || 0, dodge0: dodgeP || 0, coolBase: 0.42, dodgeCool: 0, state: 'scoop', want: 3, t: 0, to: a.x });
+        you = fighter(kid, 0, false, 3, 0);
+        fighters = [you, fighter(lele, 0, true, 2, 5, 0.25), fighter(amu, 1, true, 3, 3.2, 0.45), fighter(kui, 1, true, 2, 3.6, 0.4)];
+        sound('start');
+        return;
+      }
+      walls.fill(0);
+      amuGen = amuMain();
+      kuiGen = kuiMain();
       ball = newBall(72 + radius(12) + 4.5);
       newSite();
       sound('start');
@@ -1235,12 +1939,12 @@
         for (const y of [feet - 1, feet]) if (y >= top && y < GY) put(out, x, y, y === top ? C.snow : C.snow2);
       }
     }
-    function drawPerson(out, p, inks, carry) {
-      const up = p.lift + (p.hop > 0 ? 6 * Math.sin(Math.PI * (1 - p.hop / 0.45)) : 0);
-      const feet = feetAt(p.x) - Math.round(up);
+    function drawPerson(out, p, inks, carry, ground) {
+      const up = liftOf(p);
+      const feet = (ground === undefined ? feetAt(p.x) : ground) - Math.round(up);
       const cells = (inks[p.pose] || inks.stand).concat(carry && /^(stand|walk)/.test(p.pose) ? KIT : []);
       drawSprite(out, cells, p.x, feet, p.dir, 14);
-      if (up < 1) sinkFeet(out, p.x, feet);
+      if (up < 1 && ground === undefined) sinkFeet(out, p.x, feet);
     }
     function drawBall(out, b, rolling) {
       const within = (x, y) => (x + 0.5 - b.x) ** 2 + (y + 0.5 - b.y) ** 2 <= b.r * b.r;
@@ -1293,6 +1997,20 @@
       blendBase(skyP);
       out.set(base);
       if (doorOpen > 0) for (let y = GY - 10; y < GY; y += 1) for (let x = 13; x <= 18; x += 1) put(out, x, y, C.lit2);
+      // The back row: a snowbank along the foot of the hills, where Amu and Kui build their snowmen.
+      for (let x = 46; x < W; x += 1) {
+        const top = BY + (x < 52 ? 52 - x : 0);
+        for (let y = top; y < GY; y += 1) put(out, x, y, y === top ? C.snow : y < top + 2 ? C.snow2 : C.snow3);
+      }
+      if (mode === 'build') {
+        for (const o of team2.sites) {
+          for (const b of o.balls) drawBall(out, b, false);
+          for (const [x, y, c] of decoration(o)) put(out, x, y, c);
+        }
+        if (team2.ball) drawBall(out, team2.ball, true);
+        drawPerson(out, kui, KUI, false, BY);
+        drawPerson(out, amu, AMU, false, BY);
+      }
       for (let x = 0; x < W; x += 1) {
         const d = depth[x];
         const top = GY - Math.round(d);
@@ -1307,7 +2025,20 @@
         const wave = Math.floor(elapsed * 3) % 2;
         for (let y = 0; y < 3; y += 1) for (let x = 1; x <= 4 - (y === 1 ? 0 : 1) + wave * (y === 1 ? 1 : 0); x += 1) put(out, sx + x, sy - 9 + y, C.flag);
       }
+      if (mode === 'fight') {
+        for (let x = 0; x < W; x += 1) {
+          const hgt = Math.round(walls[x]);
+          if (hgt <= 0) continue;
+          const top = GY - hgt;
+          const edge = !(walls[x - 1] >= walls[x] - 1) || !(walls[x + 1] >= walls[x] - 1);
+          for (let y = top; y < GY; y += 1) {
+            const brick = y % 4 === 0 || (x + (Math.floor(y / 4) % 2) * 3) % 6 === 0;
+            put(out, x, y, y === top ? C.snow : edge ? C.ballEdge : brick ? C.ballShade : C.snow2);
+          }
+        }
+      }
       if (ball) drawBall(out, ball, true);
+      if (ashu.ball) drawBall(out, ashu.ball, true);
       for (const site of sites) {
         for (const b of site.balls) drawBall(out, b, false);
         for (const [x, y, c] of decoration(site)) put(out, x, y, c);
@@ -1319,9 +2050,23 @@
         drawSprite(out, DOG[dog.pose] || DOG.stand, dog.x, feet, dog.dir, 8);
         if (up < 1 && dog.pose !== 'lie') sinkFeet(out, dog.x, feet + 1);
       }
+      drawPerson(out, ashu, ASHU, false);
+      if (mode === 'fight') {
+        drawPerson(out, amu, AMU, false);
+        drawPerson(out, kui, KUI, false);
+      }
       if (!lele.inside) drawPerson(out, lele, LELE, lele.carry);
       drawPerson(out, kid, KID, false);
       shade(out);
+      for (const sh of shots) {
+        const x = Math.round(sh.x);
+        const y = Math.round(sh.y);
+        const R = sh.big ? 2 : 1;
+        for (let dy = -R; dy <= R; dy += 1) for (let dx = -R; dx <= R; dx += 1) {
+          if (Math.abs(dx) === R && Math.abs(dy) === R) continue;
+          put(out, x + dx, y + dy, Math.abs(dx) === R || Math.abs(dy) === R ? C.ballEdge : C.ball);
+        }
+      }
       for (const f of flakes) {
         const x = Math.floor(f.x);
         const y = Math.floor(f.y);
@@ -1349,6 +2094,10 @@
 
     // ---- Input ----
     function tap(x, y, allowBall) {
+      if (mode === 'fight') {
+        if (x > W / 2) { youThrow(x, y); return 'throw'; }
+        return null;
+      }
       const feet = feetAt(dog.x);
       if (Math.abs(x - dog.x) <= 8 && y >= feet - 12 && y <= feet + 4) {
         dog.hop = 0.4;
@@ -1392,17 +2141,27 @@
         const css = (c) => 'rgb(' + c.join(',') + ')';
         return { top: css(mixc('sky0')), horizon: css(mixc('sky1')), snow: css(tinted(C.snow, q)), earth: css(tinted(C.earth, q)) };
       },
-      setTarget(x) { target = x === null ? null : Math.max(0, Math.min(W, x)); },
+      setTarget(x) {
+        if (mode === 'fight') fightTo = x;
+        else target = x === null ? null : Math.max(0, Math.min(W, x));
+      },
+      // Keyboard play in a fight: throw at the nearest one on the other side.
+      throwNearest() {
+        if (mode !== 'fight' || !you) return;
+        const t = nearestEnemy();
+        if (t) youThrow(t.a.x, feetAt(t.a.x) - 9);
+      },
       drain() { const e = events; events = []; return e; },
       state() {
         const st = stage();
-        return { phase, auto, time, score, built, combo, stage: st, area: ball ? ball.area : 0, hasBall: Boolean(ball), sinceStart, sky: skyP, heavy: heavy > 0, dogBlocking: dog.act === 'block' };
+        return { phase, auto, time, score, built, combo, stage: st, area: ball ? ball.area : 0, hasBall: Boolean(ball), sinceStart, sky: skyP,
+          mode, rival: team2.built, us: hits[0], them: hits[1], ammo: you ? you.ammo : 0, maxAmmo: you ? you.max : 0, big: you ? you.big : 0, hurt: Boolean(you && you.flinch > 0), heavy: heavy > 0, dogBlocking: dog.act === 'block' };
       },
-      debug: { FIELD, SLOTS, kid, lele, dog, depth, get ball() { return ball; }, get cur() { return cur; }, get sites() { return sites; }, get golds() { return golds; }, get lifting() { return lifting; }, feetAt, surface },
+      debug: { FIELD, SLOTS, BSLOTS, ZONE, LW, RW, walls, ashu, amu, kui, team2, get fighters() { return fighters; }, get shots() { return shots; }, get you() { return you; }, kid, lele, dog, depth, get ball() { return ball; }, get cur() { return cur; }, get sites() { return sites; }, get golds() { return golds; }, get lifting() { return lifting; }, feetAt, surface },
     };
   }
 
-  root.SnowGame = { createGame, STAGES, ROUND, W, STEP, BREAK, FIELD, DESIGN, encodeDesign, decodeDesign, renderSnowman, cleanName };
+  root.SnowGame = { createGame, FIGHT_ROUND, STAGES, ROUND, W, STEP, BREAK, FIELD, DESIGN, encodeDesign, decodeDesign, renderSnowman, cleanName };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 
@@ -1441,7 +2200,10 @@
 
   let game = null;
   let autoMode = false;
-  let inGame = false; // false while the title, the editor or a card covers a yard that plays by itself
+  let inGame = false;
+  let fightMode = false;
+  const FIGHT_BEST_KEY = 'snowyard-fight-best';
+  const readFightBest = () => { try { return Number(localStorage.getItem(FIGHT_BEST_KEY)) || 0; } catch (e) { return 0; } }; // false while the title, the editor or a card covers a yard that plays by itself
   let image = null;
   // World size in pixels for the space the canvas has: 160 wide in portrait, 128 high and wider in landscape.
   function worldSize() {
@@ -1566,6 +2328,11 @@
     bark: () => { tone(620, 0.07, 'square', 0.08, 380); tone(600, 0.07, 'square', 0.07, 360, 0.11); },
     tick: () => tone(1320, 0.05, 'square', 0.05),
     wind: () => noise(0.6, 0.08),
+    throw: () => tone(520, 0.09, 'triangle', 0.06, 820),
+    hit: () => { noise(0.12, 0.2); tone(300, 0.12, 'square', 0.06, 150); },
+    puff: () => noise(0.08, 0.1),
+    scoop: () => tone(880, 0.06, 'sine', 0.05, 1200),
+    rival: () => { tone(392, 0.12, 'triangle', 0.06); tone(330, 0.16, 'triangle', 0.06, 0, 0.1); },
     night: () => { [1568, 1319, 1047, 784].forEach((f, i) => tone(f, 0.5, 'sine', 0.06, 0, i * 0.16)); },
   };
   function ensureAudio() {
@@ -1690,18 +2457,32 @@
       game.tap(x, y, false);
       return;
     }
+    // Snowball fight: the left half moves Doudou, the right half throws.
+    if (fightMode) {
+      if (x > game.W / 2) game.tap(x, y);
+      else {
+        dragging = true;
+        canvas.setPointerCapture?.(e.pointerId);
+        game.setTarget(x);
+      }
+      hideHint();
+      return;
+    }
     if (game.tap(x, y)) return;
     dragging = true;
     canvas.setPointerCapture?.(e.pointerId);
     game.setTarget(x);
     hideHint();
   });
-  canvas.addEventListener('pointermove', (e) => { if (dragging) game.setTarget(toLogical(e)[0]); });
+  canvas.addEventListener('pointermove', (e) => { if (dragging) game.setTarget(Math.min(toLogical(e)[0], fightMode ? game.W / 2 : game.W)); });
   const stopDrag = () => { dragging = false; };
   canvas.addEventListener('pointerup', stopDrag);
   canvas.addEventListener('pointercancel', stopDrag);
   const keys = new Set();
-  window.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { keys.add(e.key); e.preventDefault(); hideHint(); } });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { keys.add(e.key); e.preventDefault(); hideHint(); }
+    if (fightMode && inGame && (e.key === ' ' || e.key === 'ArrowUp')) { e.preventDefault(); game.throwNearest(); hideHint(); }
+  });
   window.addEventListener('keyup', (e) => keys.delete(e.key));
 
   // ---- HUD and pops ----
@@ -1774,8 +2555,16 @@
     if (s.auto) {
       if (shown.t !== 'auto') { $('time').textContent = '🤖 自动演示'; $('time').classList.remove('low'); shown.t = 'auto'; }
     } else if (shown.t !== t) { $('time').textContent = '⏱ ' + t; $('time').classList.toggle('low', t <= 10); shown.t = t; }
+    if (s.mode === 'fight') {
+      const sc = '我方 ' + s.us + ' : ' + s.them + ' 对方';
+      if (shown.score !== sc) { $('score').textContent = sc; shown.score = sc; }
+      const am = '❄'.repeat(s.ammo) + '·'.repeat(Math.max(0, s.maxAmmo - s.ammo)) + (s.big ? ' 大×' + s.big : '');
+      if (shown.ammo !== am) { $('ammo').textContent = am; shown.ammo = am; }
+      return;
+    }
     if (shown.score !== s.score) { $('score').textContent = '★ ' + s.score; shown.score = s.score; }
     if (shown.built !== s.built) { $('count').textContent = '☃ ' + s.built; shown.built = s.built; }
+    if (shown.rival !== s.rival) { $('rival').textContent = '对面 ☃ ' + s.rival; shown.rival = s.rival; }
     const st = s.stage;
     const top = st.max * BREAK;
     if (shown.stage !== st.key) {
@@ -1810,6 +2599,7 @@
   function showTitle() {
     inGame = false;
     autoMode = false;
+    fightMode = false;
     $('hud').classList.remove('on');
     $('autoBar').hidden = true;
     $('ribbon').hidden = true;
@@ -1818,9 +2608,16 @@
     if (!fits()) build();
     if (game.state().phase !== 'play' || !game.state().auto) game.start({ auto: true });
     refreshBest();
+    $('againBtn').textContent = '再玩一次';
   }
-  function begin(auto) {
+  function begin(auto, fight) {
     autoMode = Boolean(auto);
+    fightMode = Boolean(fight) && !autoMode;
+    $('count').hidden = fightMode;
+    $('rival').hidden = fightMode || autoMode;
+    $('ammo').hidden = !fightMode;
+    $('gaugeBox').hidden = fightMode;
+    $('hint').textContent = fightMode ? '← 点左边走动，停下搓雪球 · 点右边扔雪球 →' : '← 拖动或点按雪地，推着雪球走 →';
     inGame = true;
     madeThisRound = 0;
     ensureAudio();
@@ -1829,18 +2626,53 @@
     $('hud').classList.add('on');
     $('autoBar').hidden = !autoMode;
     shown = {};
-    game.start({ auto: autoMode });
+    game.start({ auto: autoMode, fight: fightMode });
     if (autoMode) hideHint();
     else showHint();
     if (greet.to) ribbon('祝 ' + greet.to + '：' + greet.msg, 4500);
   }
   let lastRound = null;
   function finish(e) {
+    game.render(image.data);
+    const shot = { data: new Uint8ClampedArray(image.data), W: game.W, H: game.H, GY: game.GY };
+    $('endResult').hidden = true;
+    if (e.fight) {
+      const best = readFightBest();
+      const record = e.us > best;
+      if (record) { try { localStorage.setItem(FIGHT_BEST_KEY, String(e.us)); } catch (err) { /* private mode */ } }
+      const res = e.us > e.them ? 'win' : e.us < e.them ? 'lose' : 'tie';
+      lastRound = { fight: true, us: e.us, them: e.them, res, best: Math.max(best, e.us), record, shot };
+      $('endResult').hidden = false;
+      $('endResult').className = 'result ' + res;
+      $('endResult').textContent = res === 'win' ? '我们赢啦！' : res === 'lose' ? '这次输了，再来一局' : '平局！';
+      $('endScore').textContent = e.us + ' : ' + e.them;
+      $('endCountName').textContent = '我方命中';
+      $('endCount').textContent = e.us;
+      $('endRivalName').textContent = '对方命中';
+      $('endRival').textContent = e.them;
+      $('endBestName').textContent = '最多命中';
+      $('endBest').textContent = Math.max(best, e.us);
+      $('endRecord').hidden = !record;
+      $('endGift').hidden = !greet.to;
+      $('endGift').textContent = greet.to ? '送给 ' + greet.to + '：' + greet.msg : '';
+      $('ribbon').hidden = true;
+      $('autoBar').hidden = true;
+      setTimeout(() => { inGame = false; showOnly('end'); $('hud').classList.remove('on'); refreshBest(); }, 900);
+      return;
+    }
     const best = readBest();
     const record = e.score > best;
     if (record) writeBest(e.score);
-    game.render(image.data);
-    lastRound = { score: e.score, built: e.built, best: Math.max(best, e.score), record, shot: { data: new Uint8ClampedArray(image.data), W: game.W, H: game.H, GY: game.GY } };
+    lastRound = { score: e.score, built: e.built, rival: e.rival, best: Math.max(best, e.score), record, shot };
+    $('endCountName').textContent = '堆好的雪人';
+    $('endRivalName').textContent = '对面堆了';
+    $('endRival').textContent = e.rival;
+    $('endBestName').textContent = '最高分';
+    if (e.built !== e.rival) {
+      $('endResult').hidden = false;
+      $('endResult').className = 'result ' + (e.built > e.rival ? 'win' : 'lose');
+      $('endResult').textContent = e.built > e.rival ? '比对面多堆了 ' + (e.built - e.rival) + ' 个！' : '对面多堆了 ' + (e.rival - e.built) + ' 个';
+    }
     $('endGift').hidden = !greet.to;
     $('endGift').textContent = greet.to ? '送给 ' + greet.to + '：' + greet.msg : '';
     $('ribbon').hidden = true;
@@ -1852,7 +2684,9 @@
     setTimeout(() => { inGame = false; showOnly('end'); $('hud').classList.remove('on'); refreshBest(); }, 900);
   }
   $('startBtn').addEventListener('click', () => begin(false));
-  $('againBtn').addEventListener('click', () => begin(false));
+  $('againBtn').addEventListener('click', () => begin(false, lastRound && lastRound.fight));
+  $('fightBtn').addEventListener('click', () => begin(false, true));
+  $('fightBtn2').addEventListener('click', () => begin(false, true));
   $('watchBtn').addEventListener('click', () => begin(true));
   $('watchBtn2').addEventListener('click', () => begin(true));
   $('playNow').addEventListener('click', () => begin(false));
@@ -2116,10 +2950,13 @@
     c.fillText('初雪小院', cw / 2, y0 + 64);
     c.fillStyle = '#C9483D';
     c.font = font(900, 104);
-    c.fillText(String(r.score), cw / 2, y0 + 184);
+    c.fillText(r.fight ? r.us + ' : ' + r.them : String(r.score), cw / 2, y0 + 184);
     c.fillStyle = '#4D6175';
     c.font = font(700, 30);
-    c.fillText('堆了 ' + r.built + ' 个雪人 · 最高分 ' + r.best, cw / 2, y0 + 236);
+    const line = r.fight
+      ? '打雪仗' + (r.res === 'win' ? '赢啦' : r.res === 'lose' ? '惜败' : '平局') + ' · 最多命中 ' + r.best
+      : '堆了 ' + r.built + ' 个雪人' + (r.rival !== undefined ? '，对面 ' + r.rival + ' 个' : '') + ' · 最高分 ' + r.best;
+    c.fillText(fitText(c, line, cw - 100), cw / 2, y0 + 236);
     let y = y0 + 282;
     if (r.record) {
       c.fillStyle = '#C9483D';
@@ -2180,9 +3017,12 @@
   function frame(now) {
     debt = Math.min(debt + (now - last) / 1000, 0.1);
     last = now;
-    if (keys.size && !autoMode) {
-      const b = game.debug.ball;
-      if (b) game.setTarget(b.x + (keys.has('ArrowLeft') ? -20 : 20));
+    if (keys.size && !autoMode && inGame) {
+      if (fightMode) game.setTarget(game.debug.kid.x + (keys.has('ArrowLeft') ? -12 : 12));
+      else {
+        const b = game.debug.ball;
+        if (b) game.setTarget(b.x + (keys.has('ArrowLeft') ? -20 : 20));
+      }
     }
     while (debt >= STEP) { game.step(); debt -= STEP; }
     game.render(image.data);
