@@ -220,6 +220,7 @@
       <button class="btn" id="startBtn">开始堆雪人</button>
       <button class="btn fight" id="fightBtn">打雪仗</button>
       <button class="btn ghost" id="watchBtn">看他们自己堆</button>
+      <button class="link" id="watchFightBtn">❄ 看他们自己打雪仗</button>
       <div class="minis">
         <button class="link" id="makerBtn">☃ 捏一个雪人</button>
         <button class="link" id="giftBtn">🎁 做祝福卡</button>
@@ -251,6 +252,7 @@
     </div>
     <div class="minis">
       <button class="link" id="watchBtn2">看他们自己堆</button>
+      <button class="link" id="watchFightBtn2">看他们打雪仗</button>
       <button class="link" id="homeBtn">回到首页</button>
     </div>
   </div>
@@ -730,6 +732,11 @@
     let you = null;
     let fightTo = null;
     let supplyWait = 8;
+    // Watch mode for fights: rounds follow each other, wins are counted.
+    const wins = [0, 0];
+    let roundNo = 1;
+    let intermission = 0;
+    let winnerTeam = -1;
     let queue = [];
     let flakes = [];
     let golds = [];
@@ -1651,7 +1658,7 @@
       ashu.dir = 1;
       if (ashu.t > 0) { ashu.t -= dt; ashu.pose = 'lift'; return; }
       ashu.pose = phase === 'over' && hits[0] > hits[1] ? 'cheer' : 'stand';
-      if (phase !== 'play' || !you) return;
+      if (phase !== 'play' || !you || auto) return;
       supplyWait -= dt;
       if (supplyWait <= 0 && you.ammo <= 1) {
         supplyWait = 9;
@@ -1701,7 +1708,7 @@
       if (phase === 'play') {
         goldWait -= dt;
         if (goldWait <= 0) {
-          const span = mode === 'fight' ? ZONE[0] : [FIELD[0] + 6, FIELD[1] - 6];
+          const span = mode === 'fight' ? ZONE[auto && random() < 0.5 ? 1 : 0] : [FIELD[0] + 6, FIELD[1] - 6];
           golds.push({ x: span[0] + random() * (span[1] - span[0]), y: -4, vy: 11, sway: random() * 6.28 });
           goldWait = 7 + random() * 6;
         }
@@ -1713,9 +1720,10 @@
         const feet = feetAt(kid.x) - kid.lift;
         const byBall = ball && Math.hypot(f.x - ball.x, f.y - ball.y) < ball.r + 3;
         const byKid = Math.abs(f.x - kid.x) < 7 && f.y > feet - 15 && f.y < feet + 1;
-        if (phase === 'play' && (byBall || byKid)) {
+        const catcher = mode === 'fight' && auto ? fighters.find((o) => Math.abs(f.x - o.a.x) < 7 && f.y > feetAt(o.a.x) - 15 && f.y < feetAt(o.a.x) + 1) : null;
+        if (phase === 'play' && intermission <= 0 && (byBall || byKid || catcher)) {
           if (mode === 'fight') {
-            you.big = 3;
+            (catcher || you).big = 3;
             pop('大雪球 ×3', f.x, f.y - 4, 'gold');
           } else {
             if (!auto) time += 5;
@@ -1791,7 +1799,7 @@
 
     function step() {
       const dt = STEP;
-      if (auto && phase === 'play') {
+      if (auto && mode === 'build' && phase === 'play') {
         pilotWait -= 1;
         if (pilotWait <= 0) {
           pilotWait = 6;
@@ -1801,11 +1809,15 @@
       elapsed += dt;
       if (phase === 'play') {
         sinceStart += dt;
-        if (!auto) time -= dt;
+        if ((!auto || mode === 'fight') && intermission <= 0) time -= dt;
         const whole = Math.ceil(time);
-        if (whole !== lastTick && whole <= 5 && whole > 0) sound('tick');
+        if (!auto && whole !== lastTick && whole <= 5 && whole > 0) sound('tick');
         lastTick = whole;
-        if (time <= 0) {
+        if (time <= 0 && auto && intermission > 0) {
+          // Between watched rounds: nothing to settle.
+        } else if (time <= 0 && auto) {
+          endWatchRound();
+        } else if (time <= 0) {
           time = 0;
           phase = 'over';
           target = null;
@@ -1821,12 +1833,35 @@
       if (mode === 'fight') {
         hintWait -= dt;
         const lead = hits[0] - hits[1];
-        const k = Math.max(-1, Math.min(1, lead / 12));
+        const k = auto ? 0 : Math.max(-1, Math.min(1, lead / 12));
         for (const f of fighters) {
           if (!f.ai || f.team !== 1) continue;
           f.err = f.err0 * (1 - 0.45 * k);
           f.coolBase = 0.42 * (1 - 0.3 * k);
           f.dodge = Math.max(0.15, Math.min(0.7, f.dodge0 + 0.25 * k));
+        }
+        if (intermission > 0) {
+          // Between watched rounds the winners cheer, then the walls go back up.
+          intermission -= dt;
+          for (const f of fighters) {
+            const a = f.a;
+            if (a.hop > 0) a.hop = Math.max(0, a.hop - dt);
+            a.lift = 0;
+            a.pose = f.team === winnerTeam ? 'cheer' : 'stand';
+            if (f.team === winnerTeam && a.hop <= 0 && random() < 0.04) a.hop = 0.45;
+          }
+          fightDog(dt);
+          weather(dt);
+          if (intermission <= 0) {
+            hits[0] = 0;
+            hits[1] = 0;
+            time = FIGHT_ROUND;
+            wallsUp();
+            for (const f of fighters) Object.assign(f, { ammo: 2, big: 0, cool: 0, flinch: 0, immune: 0, scoopT: 0, throwT: 0, state: 'scoop', want: 3, t: 0 });
+            pop('第 ' + roundNo + ' 局开始！', W / 2, GY * 0.45, 'good');
+            sound('start');
+          }
+          return;
         }
         for (const f of fighters) fighterStep(f, dt);
         shotsStep(dt);
@@ -1844,9 +1879,27 @@
       weather(dt);
     }
 
+    function endWatchRound() {
+      const res = hits[0] > hits[1] ? 0 : hits[1] > hits[0] ? 1 : -1;
+      if (res >= 0) wins[res] += 1;
+      roundNo += 1;
+      winnerTeam = res;
+      intermission = 2.8;
+      time = 0;
+      shots = [];
+      const msg = res === 0 ? '豆豆队赢下这局 ' + hits[0] + ' : ' + hits[1] : res === 1 ? '阿木队赢下这局 ' + hits[1] + ' : ' + hits[0] : '这局打平 ' + hits[0] + ' : ' + hits[1];
+      pop(msg, W / 2, GY * 0.45, res === 0 ? 'good' : res === 1 ? 'bad' : '');
+      sound('done');
+    }
+
     function start(opts) {
       mode = opts && opts.fight ? 'fight' : 'build';
-      auto = mode === 'build' && Boolean(opts && opts.auto);
+      auto = Boolean(opts && opts.auto);
+      wins[0] = 0;
+      wins[1] = 0;
+      roundNo = 1;
+      intermission = 0;
+      winnerTeam = -1;
       pilotWait = 0;
       pilotDir = 1;
       freshSnow();
@@ -1903,8 +1956,14 @@
         Object.assign(ashu, { x: 48, dir: 1 }); // just outside the cottage, clear of its window
         Object.assign(dog, { x: Math.round(W / 2), dir: 1, act: 'idle', t: 1 });
         const fighter = (a, team, ai, ammo, err, dodgeP) => ({ a, team, ai, ammo, max: 4, big: 0, cool: 0, flinch: 0, immune: 0, scoopT: 0, throwT: 0, err, err0: err, dodge: dodgeP || 0, dodge0: dodgeP || 0, coolBase: 0.42, dodgeCool: 0, state: 'scoop', want: 3, t: 0, to: a.x });
-        you = fighter(kid, 0, false, 3, 0);
-        fighters = [you, fighter(lele, 0, true, 2, 5, 0.25), fighter(amu, 1, true, 3, 3.2, 0.45), fighter(kui, 1, true, 2, 3.6, 0.4)];
+        if (auto) {
+          // Two even teams, all played by the computer.
+          you = fighter(kid, 0, true, 3, 3.2, 0.45);
+          fighters = [you, fighter(lele, 0, true, 2, 3.6, 0.4), fighter(amu, 1, true, 3, 3.2, 0.45), fighter(kui, 1, true, 2, 3.6, 0.4)];
+        } else {
+          you = fighter(kid, 0, false, 3, 0);
+          fighters = [you, fighter(lele, 0, true, 2, 5, 0.25), fighter(amu, 1, true, 3, 3.2, 0.45), fighter(kui, 1, true, 2, 3.6, 0.4)];
+        }
         sound('start');
         return;
       }
@@ -2095,6 +2154,7 @@
     // ---- Input ----
     function tap(x, y, allowBall) {
       if (mode === 'fight') {
+        if (auto) return null;
         if (x > W / 2) { youThrow(x, y); return 'throw'; }
         return null;
       }
@@ -2155,7 +2215,7 @@
       state() {
         const st = stage();
         return { phase, auto, time, score, built, combo, stage: st, area: ball ? ball.area : 0, hasBall: Boolean(ball), sinceStart, sky: skyP,
-          mode, rival: team2.built, us: hits[0], them: hits[1], ammo: you ? you.ammo : 0, maxAmmo: you ? you.max : 0, big: you ? you.big : 0, hurt: Boolean(you && you.flinch > 0), heavy: heavy > 0, dogBlocking: dog.act === 'block' };
+          mode, rival: team2.built, us: hits[0], them: hits[1], wins: [wins[0], wins[1]], round: roundNo, between: intermission > 0, ammo: you ? you.ammo : 0, maxAmmo: you ? you.max : 0, big: you ? you.big : 0, hurt: Boolean(you && you.flinch > 0), heavy: heavy > 0, dogBlocking: dog.act === 'block' };
       },
       debug: { FIELD, SLOTS, BSLOTS, ZONE, LW, RW, walls, ashu, amu, kui, team2, get fighters() { return fighters; }, get shots() { return shots; }, get you() { return you; }, kid, lele, dog, depth, get ball() { return ball; }, get cur() { return cur; }, get sites() { return sites; }, get golds() { return golds; }, get lifting() { return lifting; }, feetAt, surface },
     };
@@ -2246,7 +2306,7 @@
       } else if (autoMode) {
         build();
         shown = {};
-        game.start({ auto: true });
+        game.start({ auto: true, fight: fightMode });
       }
     }, 150);
   }
@@ -2481,7 +2541,7 @@
   const keys = new Set();
   window.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { keys.add(e.key); e.preventDefault(); hideHint(); }
-    if (fightMode && inGame && (e.key === ' ' || e.key === 'ArrowUp')) { e.preventDefault(); game.throwNearest(); hideHint(); }
+    if (fightMode && inGame && !autoMode && (e.key === ' ' || e.key === 'ArrowUp')) { e.preventDefault(); game.throwNearest(); hideHint(); }
   });
   window.addEventListener('keyup', (e) => keys.delete(e.key));
 
@@ -2552,11 +2612,18 @@
   function hud() {
     const s = game.state();
     const t = Math.ceil(s.time);
-    if (s.auto) {
+    if (s.auto && s.mode === 'fight') {
+      const tt = s.between ? '🤖 第 ' + (s.round - 1) + ' 局结束' : '🤖 第 ' + s.round + ' 局 · ' + t + ' 秒';
+      if (shown.t !== tt) { $('time').textContent = tt; $('time').classList.remove('low'); shown.t = tt; }
+    } else if (s.auto) {
       if (shown.t !== 'auto') { $('time').textContent = '🤖 自动演示'; $('time').classList.remove('low'); shown.t = 'auto'; }
     } else if (shown.t !== t) { $('time').textContent = '⏱ ' + t; $('time').classList.toggle('low', t <= 10); shown.t = t; }
     if (s.mode === 'fight') {
-      const sc = '我方 ' + s.us + ' : ' + s.them + ' 对方';
+      const sc = s.auto ? '豆豆队 ' + s.us + ' : ' + s.them + ' 阿木队' : '我方 ' + s.us + ' : ' + s.them + ' 对方';
+      if (s.auto) {
+        const w = '局数 ' + s.wins[0] + ' : ' + s.wins[1];
+        if (shown.rival !== w) { $('rival').textContent = w; shown.rival = w; }
+      }
       if (shown.score !== sc) { $('score').textContent = sc; shown.score = sc; }
       const am = '❄'.repeat(s.ammo) + '·'.repeat(Math.max(0, s.maxAmmo - s.ammo)) + (s.big ? ' 大×' + s.big : '');
       if (shown.ammo !== am) { $('ammo').textContent = am; shown.ammo = am; }
@@ -2612,10 +2679,11 @@
   }
   function begin(auto, fight) {
     autoMode = Boolean(auto);
-    fightMode = Boolean(fight) && !autoMode;
+    fightMode = Boolean(fight);
     $('count').hidden = fightMode;
-    $('rival').hidden = fightMode || autoMode;
-    $('ammo').hidden = !fightMode;
+    // The rival chip shows the other team's snowmen when you build, and the round wins when you watch a fight.
+    $('rival').hidden = fightMode ? !autoMode : autoMode;
+    $('ammo').hidden = !fightMode || autoMode;
     $('gaugeBox').hidden = fightMode;
     $('hint').textContent = fightMode ? '← 点左边走动，停下搓雪球 · 点右边扔雪球 →' : '← 拖动或点按雪地，推着雪球走 →';
     inGame = true;
@@ -2689,7 +2757,9 @@
   $('fightBtn2').addEventListener('click', () => begin(false, true));
   $('watchBtn').addEventListener('click', () => begin(true));
   $('watchBtn2').addEventListener('click', () => begin(true));
-  $('playNow').addEventListener('click', () => begin(false));
+  $('watchFightBtn').addEventListener('click', () => begin(true, true));
+  $('watchFightBtn2').addEventListener('click', () => begin(true, true));
+  $('playNow').addEventListener('click', () => begin(false, fightMode));
   $('homeBtn').addEventListener('click', showTitle);
 
   // ---- The greeting a friend sent ----
@@ -3039,8 +3109,8 @@
     if (audio) { if (document.hidden) audio.suspend(); else audio.resume(); }
   });
   requestAnimationFrame(frame);
-  // index.html?auto opens straight into the watch mode, for a screen or a shared link.
-  if (/[?&]auto\b/.test(location.search)) begin(true);
+  // index.html?auto opens straight into the watch mode, and ?auto=fight into a watched snowball fight.
+  if (/[?&]auto\b/.test(location.search)) begin(true, params.get('auto') === 'fight');
 })();
 </script>
 </body>
