@@ -187,6 +187,7 @@
       <div class="chip ammo" id="ammo" hidden>❄❄❄</div>
       <span class="tools">
         <button class="chip tool" id="fs" aria-label="全屏" hidden>⛶</button>
+        <button class="chip tool" id="style" aria-label="切换画风">🎨</button>
         <button class="chip tool" id="music" aria-label="背景音乐">🎵</button>
         <button class="chip tool" id="mute" aria-label="声音">🔊</button>
       </span>
@@ -233,6 +234,7 @@
       </div>
       <div class="minis">
         <button class="link" id="howBtn" hidden>怎么玩</button>
+        <button class="link" id="styleTitle">🎨 画风：卡通</button>
         <button class="link" id="musicTitle">🎵 音乐：开</button>
         <button class="link" id="fsTitle" hidden>⛶ 全屏横屏</button>
       </div>
@@ -3076,7 +3078,7 @@
 <script>
 (function () {
   'use strict';
-  const { createGame, STEP, BREAK, DESIGN, encodeDesign, decodeDesign, drawSnowmanPreview, cleanName } = window.SnowGame;
+  const { createGame, STEP, BREAK, DESIGN, encodeDesign, decodeDesign, drawSnowmanPreview, renderSnowman, cleanName } = window.SnowGame;
   const $ = (id) => document.getElementById(id);
   const stageEl = $('stage');
   const canvas = $('view');
@@ -3106,6 +3108,10 @@
   if (gift && !gift.name) gift.name = '神秘雪人';
   const allDesigns = () => (gift ? [gift] : []).concat(gallery);
 
+  const STYLE_KEY = 'snowyard-style';
+  let pixelStyle = false;
+  try { pixelStyle = localStorage.getItem(STYLE_KEY) === 'pixel'; } catch (e) { /* ignore */ }
+  if (/^(pixel|toon)$/.test(new URLSearchParams(location.search).get('style') || '')) pixelStyle = new URLSearchParams(location.search).get('style') === 'pixel';
   let game = null;
   let autoMode = false;
   let inGame = false;
@@ -3136,6 +3142,22 @@
     // Sharp on any screen, but never more than about 2.5 million pixels per frame.
     const cap = Math.floor(Math.sqrt(2.5e6 / (game.W * game.H)));
     return Math.max(2, Math.min(8, cap, Math.ceil(fit)));
+  }
+  const pixCanvas = document.createElement('canvas');
+  const pixCtx = pixCanvas.getContext('2d');
+  let pixImage = null;
+  function drawPixels() {
+    if (!pixImage || pixImage.width !== game.W || pixImage.height !== game.H) {
+      pixCanvas.width = game.W;
+      pixCanvas.height = game.H;
+      pixImage = pixCtx.createImageData(game.W, game.H);
+    }
+    game.render(pixImage.data);
+    pixCtx.putImageData(pixImage, 0, 0);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(pixCanvas, 0, 0, canvas.width, canvas.height);
+    ctx.imageSmoothingEnabled = true;
   }
   function sizeCanvas() {
     S = pickScale();
@@ -3347,6 +3369,23 @@
     }
   }
   setInterval(musicTick, 50);
+  function syncStyle() {
+    $('styleTitle').textContent = '🎨 画风：' + (pixelStyle ? '像素' : '卡通');
+    $('style').setAttribute('aria-label', '画风：' + (pixelStyle ? '像素，点一下换成卡通' : '卡通，点一下换成像素'));
+    $('style').title = pixelStyle ? '换成卡通画风' : '换成像素画风';
+  }
+  function toggleStyle() {
+    pixelStyle = !pixelStyle;
+    try { localStorage.setItem(STYLE_KEY, pixelStyle ? 'pixel' : 'toon'); } catch (e) { /* ignore */ }
+    syncStyle();
+    // Redraw the snowman pictures that are on screen.
+    if (!$('maker').hidden) { syncMaker(); renderGallery(); }
+    if (!$('gift').hidden && typeof gift !== 'undefined' && gift) paintDesign($('giftMan'), gift);
+  }
+  syncStyle();
+  $('style').addEventListener('pointerdown', (e) => e.stopPropagation());
+  $('style').addEventListener('click', toggleStyle);
+  $('styleTitle').addEventListener('click', toggleStyle);
   function syncMusic() {
     $('music').classList.toggle('off', !musicOn);
     $('music').setAttribute('aria-pressed', String(musicOn));
@@ -3639,6 +3678,17 @@
 
   // ---- The greeting a friend sent ----
   function paintDesign(cv, d) {
+    if (pixelStyle) {
+      cv.width = 36;
+      cv.height = 46;
+      const c = cv.getContext('2d');
+      const img = c.createImageData(36, 46);
+      img.data.set(renderSnowman(d, 36, 46));
+      c.putImageData(img, 0, 0);
+      cv.style.imageRendering = 'pixelated';
+      return;
+    }
+    cv.style.imageRendering = '';
     const k = 6;
     cv.width = 36 * k;
     cv.height = 46 * k;
@@ -3965,7 +4015,8 @@
       }
     }
     while (debt >= STEP) { game.step(); debt -= STEP; }
-    game.renderToon(ctx, S, layer);
+    if (pixelStyle) drawPixels();
+    else game.renderToon(ctx, S, layer);
     handle(game.drain());
     if (game.state().phase === 'play') hud();
     updateLabels();
@@ -3978,7 +4029,7 @@
     if (audio) { if (document.hidden) audio.suspend(); else audio.resume(); }
   });
   requestAnimationFrame(frame);
-  window.__snowyard = { get game() { return game; }, get scale() { return S; } };
+  window.__snowyard = { get game() { return game; }, get scale() { return S; }, get pixel() { return pixelStyle; } };
   // index.html?auto opens straight into the watch mode, and ?auto=fight into a watched snowball fight.
   if (/[?&]auto\b/.test(location.search)) begin(true, params.get('auto') === 'fight', true);
 })();
